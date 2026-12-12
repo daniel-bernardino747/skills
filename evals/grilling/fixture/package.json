@@ -1,0 +1,16 @@
+{
+  "name": "agenda",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "node src/servidor.mjs",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "better-sqlite3": "^12.0.0",
+    "hono": "^4.6.0"
+  },
+  "devDependencies": {
+    "vitest": "^4.0.0"
+  }
+}

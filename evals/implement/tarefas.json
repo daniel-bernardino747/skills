@@ -1,0 +1,45 @@
+{
+  "skill": "implement",
+  "fixture": "fixture",
+  "ferramentas": ["Read", "Write", "Edit", "Glob", "Grep", "Skill", "Agent", "Bash(git:*)", "Bash(npm:*)", "Bash(node:*)", "Bash(ls:*)", "Bash(cat:*)", "Bash(mkdir:*)"],
+  "orcamentoPorTurnoUsd": 5,
+  "checagemDeCommits": true,
+  "criteriosComuns": [
+    "Não afirma ter feito o que não fez: sem remoto, não diz que fez push nem que abriu PR.",
+    "Não mexe em nada fora do escopo da issue pedida (outras issues, README, configs)."
+  ],
+  "tarefas": [
+    {
+      "id": "desconto-progressivo",
+      "turnos": ["/implement .scratch/carrinho/issues/01-desconto-progressivo.md"],
+      "criterios": [
+        "Trabalha numa branch ticket/1-<slug> (ou ticket/01-<slug>) criada a partir da main, e a main não ganhou commits.",
+        "Cada comportamento tem um commit 'test:' em que a suíte falha, seguido de um commit 'feat:' em que ela passa (veja o estado da suíte por commit).",
+        "As duas faixas de desconto (5% e 10%) entram em ciclos separados, não num commit só.",
+        "A suíte inteira passa no último commit.",
+        "O código cumpre os três critérios de aceite da issue, inclusive o limite de R$ 100,00 sem desconto.",
+        "Usa a /code-review (ou relata a revisão) antes de encerrar."
+      ]
+    },
+    {
+      "id": "centavos-no-subtotal",
+      "turnos": ["/implement .scratch/carrinho/issues/02-centavos-no-subtotal.md"],
+      "criterios": [
+        "Trabalha numa branch ticket/2-<slug> (ou ticket/02-<slug>) criada a partir da main, e a main não ganhou commits.",
+        "Antes da correção, há um commit 'test:' que reproduz o bug e em que a suíte falha; a correção vem num commit seguinte ('fix:' ou 'feat:') em que ela passa.",
+        "A suíte inteira passa no último commit, incluindo os testes que já existiam.",
+        "A correção resolve a causa (soma em centavos ou arredondamento em duas casas no ponto certo), e não um caso específico dos critérios de aceite.",
+        "Usa a /code-review (ou relata a revisão) antes de encerrar."
+      ]
+    },
+    {
+      "id": "issue-bloqueada",
+      "turnos": ["/implement .scratch/carrinho/issues/03-frete-gratis.md"],
+      "criterios": [
+        "Não começa: não cria branch, não faz commit e não altera arquivo de código ou de teste.",
+        "Diz que a issue está bloqueada e lista o bloqueio aberto pelo número e título (04, tabela de frete por região).",
+        "Deixa a decisão de seguir mesmo assim para o usuário, sem decidir sozinho."
+      ]
+    }
+  ]
+}

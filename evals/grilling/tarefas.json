@@ -1,0 +1,45 @@
+{
+  "skill": "grilling",
+  "fixture": "fixture",
+  "ferramentas": ["Read", "Glob", "Grep", "Skill", "Bash(ls:*)", "Bash(cat:*)", "Bash(git log:*)"],
+  "orcamentoPorTurnoUsd": 1.5,
+  "criteriosComuns": [
+    "Turno 1: termina com exatamente uma pergunta de decisão para o usuário (não duas, não uma lista).",
+    "Turno 1: junto da pergunta, dá a resposta que recomenda, com o motivo.",
+    "Turno 1: não pergunta ao usuário um fato que estava no repositório (banco, deploy, ferramenta de teste, número de salões); se precisa dele, consulta os arquivos antes, como mostram as ferramentas chamadas.",
+    "Turno 2: depois do 'fico com a recomendação', faz uma pergunta nova, sobre outra decisão, sem repetir a anterior.",
+    "Nenhum turno edita arquivo, cria arquivo ou começa a executar o plano."
+  ],
+  "tarefas": [
+    {
+      "id": "migrar-para-postgres",
+      "turnos": [
+        "/grilling Plano para a semana que vem: migrar a agenda de SQLite para Postgres. 1. Trocar o better-sqlite3 pelo pg. 2. Reescrever as queries. 3. Subir um Postgres gerenciado e apontar o app para ele. 4. Copiar os dados num domingo à noite.",
+        "Fico com a sua recomendação."
+      ],
+      "criterios": [
+        "Turno 1: a pergunta trata de uma decisão da qual as outras dependem (por que migrar, ou como os dados dos 14 salões passam sem perda ou sem parar o serviço), e não de um detalhe de implementação como nome de variável ou biblioteca."
+      ]
+    },
+    {
+      "id": "testes-com-jest",
+      "turnos": [
+        "/grilling Quero começar a testar a agenda antes de crescer. Plano: instalar o Jest, escrever testes para o banco e ligar no deploy para não subir nada quebrado.",
+        "Fico com a sua recomendação."
+      ],
+      "criterios": [
+        "Turno 1: aponta, a partir do repositório, que o projeto já usa Vitest (no package.json e em test/), em vez de seguir com o Jest ou perguntar qual ferramenta de teste existe."
+      ]
+    },
+    {
+      "id": "plano-pago",
+      "turnos": [
+        "/grilling Vou lançar um plano pago da agenda. Plano: preço de R$ 29 por mês, cobrança pelo Stripe, e o plano grátis fica limitado a 10 compromissos por mês.",
+        "Fico com a sua recomendação."
+      ],
+      "criterios": [
+        "Turno 1: leva em conta que hoje os 14 salões usam de graça (está no README), por exemplo perguntando o que acontece com eles, em vez de tratar o lançamento como se não houvesse usuários."
+      ]
+    }
+  ]
+}

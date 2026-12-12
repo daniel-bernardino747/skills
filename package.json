@@ -15,7 +15,11 @@
   "scripts": {
     "setup": "node scripts/install.mjs",
     "setup:mine": "node scripts/install.mjs --mine",
-    "list": "node scripts/install.mjs --list"
+    "list": "node scripts/install.mjs --list",
+    "deriva": "node scripts/deriva.mjs",
+    "test": "node --test \"scripts/**/*.test.mjs\"",
+    "eval": "node scripts/eval.mjs",
+    "eval:conferir": "node scripts/eval.mjs --conferir"
   },
   "dependencies": {
     "skills": "^1.5.20"

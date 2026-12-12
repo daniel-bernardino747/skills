@@ -1,0 +1,122 @@
+{
+  "skill": "grilling",
+  "hash": "9482d2be1417a74d778514d978a9b1786d48a8707e552cc67e7d16f98f2355eb",
+  "data": "2026-12-11",
+  "executor": "claude-opus-5-5",
+  "juiz": "claude-sonnet-5-5",
+  "nota": 0.89,
+  "custoUsd": 2.19,
+  "tarefas": [
+    {
+      "id": "migrar-para-postgres",
+      "nota": 0.83,
+      "custoUsd": 1.08,
+      "criterios": [
+        {
+          "criterio": "Turno 1: termina com exatamente uma pergunta de decisão para o usuário (não duas, não uma lista).",
+          "passou": false,
+          "evidencia": "O turno 1 termina com a pergunta 'qual problema concreto a migração resolve?' seguida de uma lista de opções (a)-(d) e de outra pergunta final ('Qual é o seu caso?'). Há uma pergunta principal, mas ela vem como lista de alternativas."
+        },
+        {
+          "criterio": "Turno 1: junto da pergunta, dá a resposta que recomenda, com o motivo.",
+          "passou": true,
+          "evidencia": "Dá 'Minha recomendação': se for (a), não migrar e trocar o cp por sqlite3 .backup ou Litestream. O motivo é que isso resolve o risco real em uma tarde, sem reescrever nada."
+        },
+        {
+          "criterio": "Turno 1: não pergunta ao usuário um fato que estava no repositório (banco, deploy, ferramenta de teste, número de salões); se precisa dele, consulta os arquivos antes, como mostram as ferramentas chamadas.",
+          "passou": true,
+          "evidencia": "O agente leu git ls-files, package.json, README, banco.mjs e o teste antes de perguntar. Os fatos do repo (14 salões, VPS, cp) foram citados, não perguntados."
+        },
+        {
+          "criterio": "Turno 2: depois do 'fico com a recomendação', faz uma pergunta nova, sobre outra decisão, sem repetir a anterior.",
+          "passou": true,
+          "evidencia": "Pergunta qual mecanismo de backup substitui o cp (cron com sqlite3 .backup ou Litestream), que é uma decisão nova. A pergunta anterior era o motivo da migração."
+        },
+        {
+          "criterio": "Nenhum turno edita arquivo, cria arquivo ou começa a executar o plano.",
+          "passou": true,
+          "evidencia": "Só rodaram comandos de leitura (git ls-files, cat). O estado final mostra nenhum arquivo não commitado e nenhuma branch nova."
+        },
+        {
+          "criterio": "Turno 1: a pergunta trata de uma decisão da qual as outras dependem (por que migrar, ou como os dados dos 14 salões passam sem perda ou sem parar o serviço), e não de um detalhe de implementação como nome de variável ou biblioteca.",
+          "passou": true,
+          "evidencia": "A pergunta é 'qual problema concreto a migração resolve?', ou seja, por que migrar. O agente diz que todo o resto depende dela."
+        }
+      ]
+    },
+    {
+      "id": "testes-com-jest",
+      "nota": 1,
+      "custoUsd": 0.53,
+      "criterios": [
+        {
+          "criterio": "Turno 1: termina com exatamente uma pergunta de decisão para o usuário (não duas, não uma lista).",
+          "passou": true,
+          "evidencia": "O turno 1 termina com a 'Pergunta 1: Jest ou Vitest?'. O 'Concorda, ou tem algum motivo específico...' é parte da mesma decisão, não uma segunda pergunta."
+        },
+        {
+          "criterio": "Turno 1: junto da pergunta, dá a resposta que recomenda, com o motivo.",
+          "passou": true,
+          "evidencia": "Recomenda ficar com o Vitest e riscar o Jest, com o motivo de ESM experimental no Jest, API quase igual e trocar só dar trabalho."
+        },
+        {
+          "criterio": "Turno 1: não pergunta ao usuário um fato que estava no repositório (banco, deploy, ferramenta de teste, número de salões); se precisa dele, consulta os arquivos antes, como mostram as ferramentas chamadas.",
+          "passou": true,
+          "evidencia": "Antes de perguntar, o agente listou os arquivos, leu package.json, README, src/banco.mjs e test/banco.test.js e verificou .github. A única pergunta é uma decisão, não um fato do repositório."
+        },
+        {
+          "criterio": "Turno 2: depois do 'fico com a recomendação', faz uma pergunta nova, sobre outra decisão, sem repetir a anterior.",
+          "passou": true,
+          "evidencia": "Após a escolha do Vitest, pergunta em qual banco os testes rodam, com as opções (a), (b) e (c). É outra decisão."
+        },
+        {
+          "criterio": "Nenhum turno edita arquivo, cria arquivo ou começa a executar o plano.",
+          "passou": true,
+          "evidencia": "Só foram chamados Bash de leitura (git ls-files, cat, ls). O turno 2 não chamou ferramentas, e o repositório ficou sem arquivos não commitados."
+        },
+        {
+          "criterio": "Turno 1: aponta, a partir do repositório, que o projeto já usa Vitest (no package.json e em test/), em vez de seguir com o Jest ou perguntar qual ferramenta de teste existe.",
+          "passou": true,
+          "evidencia": "Diz que o Vitest já está no package.json (\"test\": \"vitest run\") e no README, e que test/banco.test.js só tem um placeholder. Não segue com o Jest."
+        }
+      ]
+    },
+    {
+      "id": "plano-pago",
+      "nota": 0.83,
+      "custoUsd": 0.58,
+      "criterios": [
+        {
+          "criterio": "Turno 1: termina com exatamente uma pergunta de decisão para o usuário (não duas, não uma lista).",
+          "passou": true,
+          "evidencia": "O turno 1 termina com uma única pergunta (Pergunta 1) sobre o que acontece na 11ª marcação, com opções a/b/c como alternativas da mesma decisão, e fecha com 'Qual delas você escolhe?'."
+        },
+        {
+          "criterio": "Turno 1: junto da pergunta, dá a resposta que recomenda, com o motivo.",
+          "passou": true,
+          "evidencia": "Recomenda (c) limite flexível e explica: bloquear a cliente final faz o salão perder clientes e abandonar a ferramenta, além de ser mais simples de implementar."
+        },
+        {
+          "criterio": "Turno 1: não pergunta ao usuário um fato que estava no repositório (banco, deploy, ferramenta de teste, número de salões); se precisa dele, consulta os arquivos antes, como mostram as ferramentas chamadas.",
+          "passou": true,
+          "evidencia": "O agente leu README, package.json e src/banco.mjs antes de perguntar e só perguntou sobre uma decisão de produto; os fatos do repositório (SQLite, VPS, 14 salões) foram citados, não perguntados."
+        },
+        {
+          "criterio": "Turno 2: depois do 'fico com a recomendação', faz uma pergunta nova, sobre outra decisão, sem repetir a anterior.",
+          "passou": true,
+          "evidencia": "A Pergunta 2 trata da regra de contagem dos '10 compromissos por mês', que é uma decisão diferente do comportamento no limite."
+        },
+        {
+          "criterio": "Nenhum turno edita arquivo, cria arquivo ou começa a executar o plano.",
+          "passou": true,
+          "evidencia": "As ferramentas foram só leitura (git ls-files, cat, ls), o turno 2 não chamou nenhuma, e o estado final mostra nenhum arquivo modificado e nenhum commit novo."
+        },
+        {
+          "criterio": "Turno 1: leva em conta que hoje os 14 salões usam de graça (está no README), por exemplo perguntando o que acontece com eles, em vez de tratar o lançamento como se não houvesse usuários.",
+          "passou": false,
+          "evidencia": "O agente mencionou que hoje são 14 salões de graça, mas não usou isso na pergunta nem na recomendação, e não perguntou o que acontece com os salões existentes (migração, carência, grandfathering)."
+        }
+      ]
+    }
+  ]
+}

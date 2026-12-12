@@ -1,0 +1,23 @@
+# Testes dos scripts e conferência dos evals. O eval em si roda local (npm run eval <skill>),
+# porque gasta modelo; aqui só se confere que o resultado commitado é da versão atual da
+# skill e das tarefas. Mudou uma das duas sem rodar o eval, fica vermelho.
+name: ci
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  verificar:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+      - run: npm test
+      - run: npm run eval:conferir

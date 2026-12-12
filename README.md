@@ -54,6 +54,51 @@ para `~/.agents/skills/<nome>` e symlinka os diretórios de cada agente para lá
 > `node scripts/install.mjs --mine`, o agente continua rodando a versão antiga e o teste
 > mente para você. Ver [ADR-0002](./docs/adr/0002-instalacao-por-recopia-explicita.md).
 
+### Deriva das convenções
+
+```bash
+npm run deriva             # repositórios de ~/Code com docs/agents fora da versão atual
+npm run deriva -- --todos  # inclui os que estão em dia
+```
+
+As regras de issues, spine, labels, domínio e time moram na skill
+[`conventions`](./skills/conventions/SKILL.md); cada repositório guarda só os próprios valores
+em `docs/agents/`, com a versão na primeira linha. Ao mudar uma regra a ponto de os
+repositórios precisarem acompanhar, suba a versão do tópico na tabela da skill e rode
+`npm run deriva` para ver quem ficou para trás. Cada um se atualiza com `/setup-skills`.
+
+### Evals
+
+```bash
+npm run eval grilling            # roda as tarefas, julga e grava evals/grilling/resultado.json
+npm run eval implement -- --tarefa issue-bloqueada   # uma tarefa, sem gravar
+npm run eval implement -- --seco # prepara as fixtures e coleta, sem chamar modelo
+```
+
+Cada skill avaliada tem `evals/<skill>/tarefas.json` (tarefas, turnos e rubrica) e uma
+`fixture/`, o repositório de mentira onde a tarefa roda. O executor é o Claude Code headless
+com o Opus 5.5 e a skill instalada (o script recusa rodar se a instalada diferir da do
+repositório); o juiz é o Sonnet 5.5, que marca cada critério com a evidência. Na `implement`,
+o script roda a suíte em cada commit, para o juiz ver o vermelho e o verde de verdade.
+
+O `resultado.json` guarda a nota e o hash da skill e das tarefas. A CI roda
+`npm run eval:conferir`: se a skill ou as tarefas mudaram depois do último eval, fica vermelha.
+Mudou a skill, rode o eval e commite o resultado junto.
+
+### Arquivo de falhas
+
+```bash
+node scripts/falha.mjs listar      # contagem por chave; as repetidas são candidatas a regra
+node scripts/falha.mjs promover --chave <chave> --regra "onde virou regra"
+```
+
+A `implement` e a `run-spine` registram sozinhas (`node scripts/falha.mjs registrar ...`)
+cada falha objetiva: CI vermelha depois do push, `npm run control` reprovando um fluxo,
+review apontando o que um lint pegaria. Cada linha leva uma chave curta e o link da prova.
+Na segunda ocorrência da mesma chave, o script avisa, e a decisão de virar regra é minha.
+O `falhas.md` fica **fora do git**: ele cita repositórios e tarefas privados, e este
+repositório é público. O `npm run deriva` também aponta chaves parecidas e repetidas sem decisão.
+
 ## Adicionar uma skill de terceiro
 
 Uma entrada em `skills.manifest.json`:
