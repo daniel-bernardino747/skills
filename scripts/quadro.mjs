@@ -320,12 +320,20 @@ function lerCorpo(req) {
   });
 }
 
+let cacheProto = null;
 export function criarServidor({ porta, token = randomBytes(24).toString('hex') }) {
   const responder = (res, codigo, tipo, corpo) => { res.writeHead(codigo, { 'content-type': tipo, 'cache-control': 'no-store' }); res.end(corpo); };
   const json = (res, codigo, obj) => responder(res, codigo, 'application/json; charset=utf-8', JSON.stringify(obj));
   return createServer(async (req, res) => {
     const url = new URL(req.url, `http://127.0.0.1:${porta}`);
     try {
+      if (req.method === 'GET' && url.pathname === '/' && url.searchParams.has('variante')) {
+        // PROTÓTIPO: três visuais do quadro. Os dados ficam 2 min em memória para trocar de variante rápido.
+        if (!cacheProto || Date.now() - cacheProto.em > 120_000) cacheProto = { em: Date.now(), projetos: await Promise.all(acharPerfis().map(lerProjeto)) };
+        const { gerarPrototipo } = await import('./quadro-prototipo.mjs');
+        const reguas = regua(lerRodadas(lerArquivoRodadas()));
+        return responder(res, 200, 'text/html; charset=utf-8', gerarPrototipo(cacheProto.projetos, token, { variante: url.searchParams.get('variante'), projeto: url.searchParams.get('projeto'), reguas, meta: META }));
+      }
       if (req.method === 'GET' && url.pathname === '/') {
         const projetos = await Promise.all(acharPerfis().map(lerProjeto));
         return responder(res, 200, 'text/html; charset=utf-8', gerarQuadro(projetos, token));
