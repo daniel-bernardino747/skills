@@ -20,6 +20,7 @@ import { homedir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { CAMINHO as FALHAS, gerarPainel, ler as lerFalhas } from './falha.mjs';
+import { CSS_BASE, FONTES, ICONE, esc, link } from './visual.mjs';
 import { META, ler as lerRodadas, lerArquivo as lerArquivoRodadas, regua } from './rodada.mjs';
 
 const CODE = process.env.QUADRO_CODE ?? join(homedir(), 'Code');
@@ -176,103 +177,130 @@ export async function lerProjeto(perfil) {
   }
 }
 
-const esc = (t) => String(t ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+const ESTADOS = {
+  integrada: ['integrada', 'var(--verde)', true],
+  pr: ['PR aberto', 'var(--azul)', true],
+  andamento: ['em andamento', 'var(--roxo)', true],
+  pronta: ['pronta', 'var(--texto)', false],
+  bloqueada: ['bloqueada', 'var(--ambar)', false],
+  fora: ['fora da rodada', '#6b6b74', false],
+};
+const ORDEM = ['integrada', 'pr', 'andamento', 'pronta', 'bloqueada', 'fora'];
 
-function esperaHtml(projetos) {
-  const itens = projetos.flatMap((p) => (p.espera ?? []).map((i) => ({ ...i, nome: p.nome })));
-  if (!itens.length) return '';
-  itens.sort((a, b) => b.destrava.length - a.destrava.length || a.nome.localeCompare(b.nome));
-  const linha = (i) => `<li><span class="proj">${esc(i.nome)}</span> <a href="${esc(i.url)}" target="_blank" rel="noreferrer">#${i.number}</a> ${esc(i.title)}
-    <span class="etiqueta">${esc(i.label)}</span>${i.espinha ? ` <span class="dica">espinha #${i.espinha}</span>` : ''}${
-      i.destrava.length ? ` <b class="destrava">destrava ${i.destrava.map((n) => `#${n}`).join(', ')}</b>` : ''}</li>`;
-  return `<section class="espera"><h2>Espera você <small>${itens.length} issue(s) ready-for-human ou needs-info, as que mais destravam primeiro</small></h2><ul>${itens.map(linha).join('')}</ul></section>`;
+function marcaRegua(r) {
+  const feitas = r?.seguidas ?? 0;
+  const pontos = Array.from({ length: META }, (_, i) => `<i class="${i < feitas ? 'cheio' : ''}"></i>`).join('');
+  const texto = !r ? 'sem rodadas' : r.liberada ? 'liberada para rodar sozinha' : `${feitas}/${META} limpas`;
+  return `<span class="regua${r?.liberada ? ' liberada' : ''}" title="${r ? `${feitas} de ${META} rodadas limpas seguidas; última: ${esc(r.ultima.espinha)} em ${esc(r.ultima.data)}` : 'Nenhuma rodada registrada'}"><span class="pontos">${pontos}</span>${texto}</span>`;
 }
 
-/** A página do quadro. `token` vai embutido para o disparo. */
-export function gerarQuadro(projetos, token, agora = new Date()) {
-  const cartao = (s) => `<li><a href="${esc(s.url)}" target="_blank" rel="noreferrer">#${s.number}</a> ${esc(s.title)}${
-    s.pr ? ` <a class="pr" href="${esc(s.pr.url)}" target="_blank" rel="noreferrer">PR #${s.pr.number}</a>` : ''
-  }${s.bloqueios.length ? ` <span class="dica">bloqueada por ${s.bloqueios.map((b) => `#${b}`).join(', ')}</span>` : ''}</li>`;
+/** O disparo da run-spine, ou o motivo de não dar para rodar agora. */
+function controleRodar(p, e) {
+  const prontas = e.colunas.pronta.length;
+  if (e.coordenador) return `<span class="parado"><span class="pulso"></span>Coordenador rodando</span>`;
+  if (!prontas) return '<span class="parado">Nenhuma sub-issue pronta</span>';
+  const opcoes = [1, 2, 3, 4].map((m) => `<option${m === p.maxPadrao ? ' selected' : ''}>${m}</option>`).join('');
+  return `<span class="rodar-grupo"><label class="max"><span>agentes</span><select aria-label="Agentes ao mesmo tempo">${opcoes}</select></label>
+    <button class="rodar" data-repo="${esc(p.repo)}" data-n="${e.number}" data-titulo="${esc(e.title)}" data-prontas="${prontas}" data-total="${e.total}">${ICONE.play}Rodar espinha</button></span>`;
+}
 
-  const espinha = (p, e) => {
-    const prontas = e.colunas.pronta.length;
-    const motivo = e.coordenador ? 'Já há um coordenador rodando nesta espinha.' : prontas === 0 ? 'Nenhuma sub-issue pronta.' : '';
-    const opcoes = [1, 2, 3, 4].map((m) => `<option${m === p.maxPadrao ? ' selected' : ''}>${m}</option>`).join('');
-    return `<article class="espinha">
-  <header>
-    <h3><a href="${esc(e.url)}" target="_blank" rel="noreferrer">#${e.number}</a> ${esc(e.title)}</h3>
-    <div class="acoes">
-      ${e.prFinal ? `<a class="pr" href="${esc(e.prFinal.url)}" target="_blank" rel="noreferrer">PR da espinha #${e.prFinal.number}</a>` : ''}
-      ${e.coordenador ? `<span class="rodando" title="${esc(e.coordenador)}">coordenador rodando${e.progresso ? `: ${esc(e.progresso.titulo.slice(0, 80))}${e.progresso.desde !== null ? ` <small>(última saída há ${e.progresso.desde} min)</small>` : ''}` : ''}</span>` : ''}
-      <label>--max <select>${opcoes}</select></label>
-      <button class="rodar" data-repo="${esc(p.repo)}" data-n="${e.number}" data-titulo="${esc(e.title)}" data-prontas="${prontas}" data-total="${e.total}"
-        ${motivo ? `disabled title="${esc(motivo)}"` : ''}>Rodar spine</button>
+/** O projeto aberto por padrão: o que tem mais sub-issues esperando o usuário destravar. */
+function projetoPadrao(projetos) {
+  const peso = (p) => (p.espera ?? []).reduce((s, i) => s + i.destrava.length, 0) * 100 + (p.espera ?? []).length;
+  return [...projetos].sort((a, b) => peso(b) - peso(a))[0];
+}
+
+/** A página do quadro: os projetos à esquerda, um projeto por vez, cada espinha como trilho. */
+export function gerarQuadro(projetos, token, agora = new Date(), { projeto, reguas } = {}) {
+  reguas ??= regua(lerRodadas(lerArquivoRodadas()));
+  const atual = projetos.find((p) => p.nome === projeto) ?? projetoPadrao(projetos);
+
+  const lateral = `<nav class="lateral" aria-label="Projetos">
+    <a class="marca" href="/">Quadro</a>
+    <ol>${projetos
+      .map((p) => {
+        const n = (p.espera ?? []).length;
+        const rodando = p.espinhas.some((e) => e.coordenador);
+        return `<li><a class="item" href="/?projeto=${encodeURIComponent(p.nome)}"${p === atual ? ' aria-current="page"' : ''}>
+          <span class="nome">${esc(p.nome)}</span>
+          <span class="sub">${p.erro ? '<b>não carregou</b>' : `${p.espinhas.length} espinha${p.espinhas.length === 1 ? '' : 's'}${n ? ` · <b>${n} com você</b>` : ''}${rodando ? ' · rodando' : ''}`}</span>
+          ${marcaRegua(reguas[p.nome])}
+        </a></li>`;
+      })
+      .join('')}</ol>
+    <div class="pe">
+      <a href="/falhas" target="_blank">Painel de falhas ${ICONE.externo}</a>
+      <a href="${atual ? `/?projeto=${encodeURIComponent(atual.nome)}` : '/'}">${ICONE.atualizar} Atualizar</a>
+      <small>Lido às ${esc(agora.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' }))}</small>
     </div>
-  </header>
-  ${e.total === 0 ? '<p class="dica">Sem sub-issues nativas.</p>' : `<div class="colunas">${COLUNAS.map(
-    ([k, rotulo]) => `<section class="col ${k}"><h4>${rotulo} <span>${e.colunas[k].length}</span></h4><ul>${e.colunas[k].map(cartao).join('')}</ul></section>`,
-  ).join('')}</div>`}
-</article>`;
+  </nav>`;
+
+  if (!atual) return pagina(lateral, '<main class="palco"><p class="vazio">Nenhum projeto com perfil da run-spine (docs/agents/run-spine.md) foi encontrado.</p></main>', token);
+
+  const li = (i) => `<li>${link(i.url, `<span class="num">#${i.number}</span> ${esc(i.title)}`)}${i.destrava.length ? `<span class="destrava">destrava ${i.destrava.map((n) => `#${n}`).join(' ')}</span>` : ''}</li>`;
+  const espera = [...(atual.espera ?? [])].sort((a, b) => b.destrava.length - a.destrava.length || a.number - b.number);
+  const chave = espera.filter((i) => i.destrava.length);
+  const resto = espera.filter((i) => !i.destrava.length);
+  const comVoce = espera.length
+    ? `<section class="destaque"><h2>${chave.length ? `${chave.length} com você ${chave.length === 1 ? 'segura' : 'seguram'} os agentes` : `${espera.length} com você`}</h2>
+      ${chave.length ? `<ul>${chave.map(li).join('')}</ul>` : ''}
+      ${resto.length ? `<details${chave.length ? '' : ' open'}><summary>${chave.length ? `Mais ${resto.length} que não ${resto.length === 1 ? 'segura' : 'seguram'} nada` : 'Ver todas'}</summary><ul>${resto.map(li).join('')}</ul></details>` : ''}
+    </section>`
+    : '';
+
+  const espinha = (e) => {
+    const c = Object.fromEntries(ORDEM.map((k) => [k, e.colunas[k].length]));
+    const nos = ORDEM.flatMap((k) => e.colunas[k].map((s) => ({ ...s, k })));
+    return `<article class="esp">
+      <header>
+        <div><h2>${link(e.url, esc(e.title))}</h2>
+          <p class="meta">#${e.number} · ${c.integrada} de ${e.total} integradas · ${c.pronta} pronta${c.pronta === 1 ? '' : 's'}${c.bloqueada ? ` · ${c.bloqueada} bloqueada${c.bloqueada === 1 ? '' : 's'}` : ''}${e.prFinal ? ` · ${link(e.prFinal.url, `PR final #${e.prFinal.number}`)}` : ''}</p></div>
+        ${controleRodar(atual, e)}
+      </header>
+      ${e.coordenador && e.progresso ? `<p class="vivo">${esc(e.progresso.titulo.slice(0, 120))}${e.progresso.desde !== null ? ` <span>· última saída há ${e.progresso.desde} min</span>` : ''}</p>` : ''}
+      ${nos.length ? `<ol class="trilho">${nos
+        .map((s) => {
+          const [nome, cor, cheio] = ESTADOS[s.k];
+          const extra = s.k === 'bloqueada' && s.bloqueios.length ? `: espera ${s.bloqueios.map((b) => `#${b}`).join(' ')}` : '';
+          return `<li class="no${cheio ? ' cheio' : ''}${s.k === 'integrada' ? ' feito' : ''}" style="--cor:${cor}"><span class="bolinha"></span><span class="rotulo">${link(s.url, `<b>#${s.number}</b> ${esc(s.title)}`)}${s.pr ? ` ${link(s.pr.url, `PR #${s.pr.number}`, 'pr')}` : ''}<span class="estado-texto">${nome}${extra}</span></span></li>`;
+        })
+        .join('')}</ol>` : '<p class="vazio">Sem sub-issues.</p>'}
+    </article>`;
   };
 
-  const reguas = regua(lerRodadas(lerArquivoRodadas()));
-  const marcaRegua = (p) => {
-    const r = reguas[p.nome];
-    if (!r) return '<span class="regua">nenhuma rodada registrada</span>';
-    return `<span class="regua${r.liberada ? ' liberada' : ''}" title="Última: ${esc(r.ultima.espinha)} em ${esc(r.ultima.data)}">${r.seguidas} de ${META} rodadas limpas seguidas${r.liberada ? ' · liberada para rodar sozinha' : ''}</span>`;
-  };
-  const raia = (p) => `<section class="raia">
-  <h2>${esc(p.nome)} <small>${esc(p.repo)}</small> ${marcaRegua(p)} <a class="falhas" href="/falhas?repo=${encodeURIComponent(p.nome)}" target="_blank">falhas</a></h2>
-  ${p.erro ? `<p class="erro">Não consegui ler: ${esc(p.erro)}</p>` : p.espinhas.length ? p.espinhas.map((e) => espinha(p, e)).join('\n') : '<p class="dica">Nenhuma espinha aberta.</p>'}
-</section>`;
+  const palco = `<main class="palco">
+    <header class="cab"><h1>${esc(atual.nome)}</h1><p>${esc(atual.repo)} · ${link(`/falhas?repo=${encodeURIComponent(atual.nome)}`, 'falhas deste projeto')}</p></header>
+    ${atual.erro ? `<p class="erro">Não consegui ler este projeto: ${esc(atual.erro)}</p>` : ''}
+    ${comVoce}
+    ${atual.espinhas.map(espinha).join('') || '<p class="vazio">Nenhuma espinha aberta neste projeto.</p>'}
+  </main>`;
+  return pagina(lateral, palco, token);
+}
 
-  return `<!DOCTYPE html>
-<html lang="pt-BR">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Quadro das espinhas</title>
-<style>
-  :root { color-scheme: light dark; --fundo:#fafaf9; --texto:#1c1917; --suave:#78716c; --linha:#e7e5e4; --cartao:#fff; --azul:#1d4ed8; --verde:#15803d; --ambar:#b45309; --vermelho:#b91c1c; }
-  @media (prefers-color-scheme: dark) { :root { --fundo:#1c1917; --texto:#f5f5f4; --suave:#a8a29e; --linha:#44403c; --cartao:#292524; --azul:#93c5fd; --verde:#4ade80; --ambar:#fbbf24; --vermelho:#f87171; } }
-  * { box-sizing:border-box; }
-  body { margin:0; font:14px/1.45 system-ui, sans-serif; background:var(--fundo); color:var(--texto); }
-  main { max-width:1400px; margin:0 auto; padding:28px 20px 64px; }
-  .topo { display:flex; align-items:baseline; gap:16px; flex-wrap:wrap; } h1 { margin:0; font-size:24px; }
-  .sub { color:var(--suave); } .topo button { font:inherit; padding:6px 14px; border-radius:999px; border:1px solid var(--linha); background:var(--cartao); color:var(--texto); cursor:pointer; }
-  .raia h2 { font-size:19px; margin:32px 0 12px; display:flex; gap:10px; align-items:baseline; } .raia h2 small { color:var(--suave); font-weight:400; font-size:13px; }
-  a { color:var(--azul); } .falhas { font-size:13px; font-weight:400; }
-  .espinha { background:var(--cartao); border:1px solid var(--linha); border-radius:12px; padding:14px 16px; margin-bottom:14px; }
-  .espinha header { display:flex; justify-content:space-between; gap:12px; flex-wrap:wrap; align-items:center; }
-  .espinha h3 { margin:0; font-size:16px; } .acoes { display:flex; gap:10px; align-items:center; flex-wrap:wrap; }
-  .acoes select { font:inherit; } .rodar { font:inherit; font-weight:600; padding:6px 14px; border-radius:8px; border:0; background:var(--azul); color:var(--fundo); cursor:pointer; }
-  .rodar:disabled { opacity:.4; cursor:not-allowed; } .rodando { color:var(--verde); font-weight:600; }
-  .colunas { display:grid; grid-template-columns:repeat(6, minmax(0,1fr)); gap:10px; margin-top:12px; }
-  @media (max-width: 1000px) { .colunas { grid-template-columns:repeat(2, minmax(0,1fr)); } }
-  .col { border-top:3px solid var(--linha); padding-top:6px; } .col h4 { margin:0 0 6px; font-size:12px; text-transform:uppercase; letter-spacing:.04em; color:var(--suave); }
-  .col h4 span { font-variant-numeric:tabular-nums; } .col ul { list-style:none; margin:0; padding:0; } .col li { padding:6px 0; border-bottom:1px solid var(--linha); }
-  .pronta { border-color:var(--azul); } .bloqueada { border-color:var(--ambar); } .andamento { border-color:var(--verde); } .pr { } .col.pr { border-color:var(--verde); } .integrada { border-color:var(--suave); } .fora { border-color:var(--vermelho); }
-  .dica { color:var(--suave); font-size:12px; } .erro { color:var(--vermelho); } a.pr { font-size:12px; }
-  .espera { background:var(--cartao); border:1px solid var(--ambar); border-radius:12px; padding:12px 16px; margin-top:20px; }
-  .espera h2 { margin:0 0 8px; font-size:17px; } .espera h2 small { color:var(--suave); font-weight:400; font-size:13px; }
-  .espera ul { list-style:none; margin:0; padding:0; } .espera li { padding:6px 0; border-bottom:1px solid var(--linha); }
-  .proj { font-weight:600; } .etiqueta { font-size:11px; padding:1px 7px; border-radius:999px; border:1px solid var(--vermelho); color:var(--vermelho); }
-  .destrava { color:var(--ambar); font-size:13px; } .regua { font-size:12px; font-weight:400; color:var(--suave); border:1px solid var(--linha); border-radius:999px; padding:1px 8px; }
-  .regua.liberada { color:var(--verde); border-color:var(--verde); }
-  dialog { border:1px solid var(--linha); border-radius:12px; background:var(--cartao); color:var(--texto); max-width:480px; }
-  dialog menu { display:flex; justify-content:flex-end; gap:8px; padding:0; margin:16px 0 0; } dialog button { font:inherit; padding:6px 14px; border-radius:8px; border:1px solid var(--linha); background:var(--cartao); color:var(--texto); cursor:pointer; }
-  dialog button.sim { background:var(--azul); color:var(--fundo); border:0; font-weight:600; }
-  #aviso { position:fixed; bottom:20px; left:50%; transform:translateX(-50%); background:var(--texto); color:var(--fundo); padding:10px 16px; border-radius:8px; display:none; max-width:90vw; }
-</style>
-</head>
-<body>
-<main>
-  <div class="topo"><h1>Quadro das espinhas</h1><span class="sub">Lido do GitHub e das worktrees em ${esc(agora.toLocaleString('pt-BR'))}.</span><button onclick="location.reload()">Atualizar</button><a href="/falhas" target="_blank">Painel de falhas</a></div>
-  ${esperaHtml(projetos)}
-  ${projetos.map(raia).join('\n')}
-</main>
-<dialog id="confirmar"><form method="dialog"><p id="texto"></p><menu><button value="nao">Cancelar</button><button class="sim" value="sim">Rodar</button></menu></form></dialog>
-<div id="aviso" role="status"></div>
+function pagina(lateral, palco, token) {
+  return `<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Quadro das espinhas</title>${FONTES}
+<style>${CSS_BASE}
+.esp{padding:28px 0;border-top:1px solid var(--linha)}
+.esp>header{display:flex;justify-content:space-between;align-items:flex-start;gap:24px;margin-bottom:22px}
+.esp h2{font-size:24px;line-height:1.2}.esp h2 a{text-decoration:none}.esp h2 a:hover{color:var(--verde)}
+.meta{color:var(--fraco);margin:6px 0 0;font:13px 'Geist Mono'}.meta a{color:var(--azul)}
+.vivo{color:var(--verde);font-size:13px;margin:-8px 0 18px}.vivo span{color:var(--fraco)}
+.rotulo a{text-decoration:none}.rotulo a:hover b{color:var(--verde)}.no.feito .rotulo>a{color:var(--suave)}
+.rotulo .pr{color:var(--azul);font-size:13px;margin-left:6px}
+.destaque .destrava{color:var(--ambar);font-size:13px;white-space:nowrap}
+.rodar-grupo{display:inline-flex;align-items:center;gap:10px;white-space:nowrap}
+.max{display:inline-flex;align-items:center;gap:6px;color:var(--fraco);font:12px 'Geist Mono'}
+select{background:var(--fundo2);color:var(--texto);border:1px solid var(--linha2);border-radius:999px;padding:4px 8px;font:13px 'Geist'}
+button.rodar{display:inline-flex;align-items:center;gap:6px;border:0;border-radius:999px;padding:8px 16px;background:var(--verde);color:#04130d;font:600 14px 'Geist';cursor:pointer;transition:transform .15s cubic-bezier(.16,1,.3,1),box-shadow .2s}
+button.rodar:hover:not(:disabled){transform:translateY(-1px);box-shadow:0 6px 18px -6px rgba(0,187,127,.6)}
+button.rodar:disabled{opacity:.6;cursor:progress}
+.parado{display:inline-flex;align-items:center;gap:8px;color:var(--fraco);font-size:13px;white-space:nowrap}
+.erro{color:var(--vermelho)}
+@media (max-width:900px){.esp>header{flex-direction:column}}
+</style></head><body><div class="casca">${lateral}${palco}</div>
+<dialog id="confirmar"><form method="dialog"><p id="texto"></p><menu><button value="nao">Cancelar</button><button value="sim">Abrir coordenador</button></menu></form></dialog>
+<div class="aviso" id="aviso" role="status"></div>
 <script>
   const TOKEN = ${JSON.stringify(token)};
   const dlg = document.getElementById('confirmar');
@@ -286,38 +314,15 @@ export function gerarQuadro(projetos, token, agora = new Date()) {
     dlg.returnValue = '';
     dlg.onclose = async () => {
       if (dlg.returnValue !== 'sim') return;
-      b.disabled = true; b.textContent = 'Abrindo…';
+      b.disabled = true; b.lastChild.textContent = 'Abrindo…';
       const r = await fetch('/rodar', { method: 'POST', headers: { 'content-type': 'application/json', 'x-quadro-token': TOKEN }, body: JSON.stringify({ repo: b.dataset.repo, n: Number(b.dataset.n), max: Number(max) }) });
       const j = await r.json().catch(() => ({}));
       if (r.ok) { aviso('Coordenador aberto no Orca (' + (j.worktree || 'worktree nova') + '). Acompanhe por lá.'); setTimeout(() => location.reload(), 3000); }
-      else { aviso('Não abriu: ' + (j.erro || r.status)); b.disabled = false; b.textContent = 'Rodar spine'; }
+      else { aviso('Não abriu: ' + (j.erro || r.status)); b.disabled = false; b.lastChild.textContent = 'Rodar espinha'; }
     };
     dlg.showModal();
   };
-</script>
-</body>
-</html>
-`;
-}
-
-/** Abre o coordenador no Orca, como o eval da run-spine faz. */
-async function abrirCoordenador(perfil, n, max) {
-  const status = await rodar('orca', ['status', '--json'], { timeout: 30_000 });
-  if (status.erro || !JSON.parse(status.saida)?.result?.runtime?.reachable) throw new Error('O Orca não está aberto. Abra o Orca e tente de novo.');
-  const args = ['worktree', 'create', '--repo', `path:${perfil.clone}`, '--name', `spine-${n}-coordenador`, '--agent', 'claude', '--prompt', `/run-spine ${n} --max ${max}`, '--no-parent', '--activate', '--json'];
-  const r = await rodar('orca', args, { timeout: 120_000 });
-  if (r.erro) throw new Error(r.erro.split('\n')[0]);
-  const j = JSON.parse(r.saida);
-  if (j.ok === false) throw new Error(j.error?.message ?? 'o Orca recusou');
-  return j.result?.worktree?.path ?? null;
-}
-
-function lerCorpo(req) {
-  return new Promise((ok, falha) => {
-    let s = '';
-    req.on('data', (d) => { s += d; if (s.length > 10_000) req.destroy(); });
-    req.on('end', () => { try { ok(JSON.parse(s || '{}')); } catch (e) { falha(e); } });
-  });
+</script></body></html>`;
 }
 
 export function criarServidor({ porta, token = randomBytes(24).toString('hex') }) {
@@ -328,7 +333,7 @@ export function criarServidor({ porta, token = randomBytes(24).toString('hex') }
     try {
       if (req.method === 'GET' && url.pathname === '/') {
         const projetos = await Promise.all(acharPerfis().map(lerProjeto));
-        return responder(res, 200, 'text/html; charset=utf-8', gerarQuadro(projetos, token));
+        return responder(res, 200, 'text/html; charset=utf-8', gerarQuadro(projetos, token, new Date(), { projeto: url.searchParams.get('projeto') }));
       }
       if (req.method === 'GET' && url.pathname === '/falhas') {
         const conteudo = existsSync(FALHAS) ? readFileSync(FALHAS, 'utf8') : '';

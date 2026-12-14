@@ -42,7 +42,7 @@ test('classificar põe cada sub-issue na coluna certa', () => {
   assert.equal(classificar(sub(9, { body: 'Blocked by: #1' }), ctx), 'pronta');
 });
 
-test('gerarQuadro: botão desligado com coordenador ou sem pronta, e texto escapado', () => {
+test('gerarQuadro: botão só com sub-issue pronta e sem coordenador, e texto escapado', () => {
   const vazio = () => ({ pronta: [], bloqueada: [], andamento: [], pr: [], integrada: [], fora: [] });
   const html = gerarQuadro(
     [{ nome: 'app', repo: 'dono/app', maxPadrao: 2, espinhas: [
@@ -52,8 +52,9 @@ test('gerarQuadro: botão desligado com coordenador ou sem pronta, e texto escap
     'tok',
   );
   assert.match(html, /&lt;b&gt;um&lt;\/b&gt;/);
-  assert.match(html, /data-n="1" [^>]*data-prontas="1"[^>]*>Rodar spine/);
-  assert.match(html, /data-n="3"[^>]*disabled title="Já há um coordenador/);
+  assert.match(html, /data-n="1" [^>]*data-prontas="1"[^>]*>.*Rodar espinha/);
+  assert.doesNotMatch(html, /data-n="3"/);
+  assert.match(html, /Coordenador rodando/);
   assert.match(html, /<option selected>2<\/option>/);
 });
 

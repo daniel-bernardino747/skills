@@ -23,6 +23,7 @@ import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { homedir, tmpdir } from 'node:os';
 import { basename, dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { CSS_BASE, FONTES, esc, link } from './visual.mjs';
 
 const REPO_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 
@@ -273,10 +274,6 @@ function promover(o) {
   console.log(`✓ ${o.chave} promovida: ${o.regra}`);
 }
 
-const esc = (t) =>
-  String(t ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
-const link = (url, texto) =>
-  /^https?:\/\//.test(url ?? '') ? `<a href="${esc(url)}" target="_blank" rel="noreferrer">${esc(texto)}</a>` : esc(url);
 
 /** O painel: um HTML só, sem dependências, a partir das tabelas do falhas.md. */
 export function gerarPainel({ ocorrencias, correcoes, promovidas }, agora = new Date()) {
@@ -289,45 +286,45 @@ export function gerarPainel({ ocorrencias, correcoes, promovidas }, agora = new 
     const p = regraDe.get(o.chave);
     return p && o.data > p.data;
   };
+  const temLink = (cs) => cs.some((c) => /^https?:\/\//.test(c.link));
 
   const abertas = ocorrencias.filter((o) => !corrDe.has(o.id)).length;
-  const semCommit = ocorrencias.filter((o) => corrDe.has(o.id) && !corrDe.get(o.id).some((c) => /^https?:\/\//.test(c.link))).length;
+  const semCommit = ocorrencias.filter((o) => corrDe.has(o.id) && !temLink(corrDe.get(o.id))).length;
   const candidatas = contagem.filter((c) => c.vezes >= 2 && !c.promovida);
   const voltaram = [...new Set(ocorrencias.filter(voltou).map((o) => o.chave))];
   const repos = [...new Set(ocorrencias.map((o) => o.repo))].sort();
 
   const decisao = [
-    ...candidatas.map((c) => `<li><code>${esc(c.chave)}</code> apareceu ${c.vezes} vezes: vira regra numa skill ou no lint?</li>`),
-    ...voltaram.map((k) => `<li><code>${esc(k)}</code> virou regra (${esc(regraDe.get(k).regra)}) e voltou a acontecer: a regra não está pegando.</li>`),
+    ...candidatas.map((c) => `<li><span><code>${esc(c.chave)}</code> apareceu ${c.vezes} vezes: vira regra numa skill ou no lint?</span></li>`),
+    ...voltaram.map((k) => `<li><span><code>${esc(k)}</code> virou regra (${esc(regraDe.get(k).regra)}) e voltou a acontecer: a regra não está pegando.</span></li>`),
   ];
 
-  const cartao = (o) => {
+  const ocorrencia = (o) => {
     const cs = corrDe.get(o.id) ?? [];
     const estado = cs.length ? 'corrigida' : 'aberta';
-    const semCommit = cs.length > 0 && !cs.some((c) => /^https?:\/\//.test(c.link));
+    const falta = cs.length > 0 && !temLink(cs);
     const p = regraDe.get(o.chave);
     const vezes = vezesDe.get(o.chave);
+    const cor = voltou(o) ? 'var(--vermelho)' : !cs.length ? 'var(--ambar)' : falta ? 'var(--ambar)' : 'var(--verde)';
     const marcas = [
-      `<span class="estado ${estado}">${estado}</span>`,
-      vezes >= 2 ? `<span class="marca repete">${vezes}× esta chave</span>` : '',
-      p ? `<span class="marca regra" title="${esc(p.regra)}">virou regra</span>` : '',
-      voltou(o) ? '<span class="marca voltou">voltou depois da regra</span>' : '',
+      `<span class="selo" style="--cor:${cs.length ? 'var(--verde)' : 'var(--ambar)'}">${estado}</span>`,
+      falta ? '<span class="selo" style="--cor:var(--ambar)">falta o commit</span>' : '',
+      vezes >= 2 ? `<span class="selo" style="--cor:var(--suave)">${vezes}× esta chave</span>` : '',
+      p ? `<span class="selo" style="--cor:var(--azul)" title="${esc(p.regra)}">virou regra</span>` : '',
+      voltou(o) ? '<span class="selo" style="--cor:var(--vermelho)">voltou depois da regra</span>' : '',
     ].join('');
     const correcao = cs.length
-      ? cs
-          .map((c) =>
-            /^https?:\/\//.test(c.link)
-              ? `<p><b>Como foi corrigido</b> <span class="data">${esc(c.data)}</span><br>${esc(c.como)} · ${link(c.link, 'ver o commit')}</p>`
-              : `<p><b>Como foi corrigido</b> <span class="data">${esc(c.data)}</span> <span class="marca semcommit">falta o commit</span><br>${esc(c.como)} · <code>${esc(c.link)}</code></p>`,
-          )
-          .join('')
-      : '<p class="pendente">Ainda sem correção registrada.</p>';
-    return `<article data-repo="${esc(o.repo)}" data-estado="${estado}" data-repete="${vezes >= 2}" data-semcommit="${semCommit}">
-  <header><span class="id">#${o.id}</span> <span class="data">${esc(o.data)}</span> <code>${esc(o.chave)}</code> ${marcas}</header>
-  <h3>${esc(o.tarefa)}</h3>
-  <p><b>O que foi relatado</b><br>${esc(o.oQue)} · ${link(o.prova, 'ver a prova')}</p>
-  ${correcao}
-</article>`;
+      ? cs.map((c) => `<p class="como"><span class="rotulo-campo">Corrigido em ${esc(c.data)}</span>${esc(c.como)}${/^https?:\/\//.test(c.link) ? ` · ${link(c.link, 'ver o commit')}` : ` · <code>${esc(c.link)}</code>`}</p>`).join('')
+      : '<p class="como pendente">Ainda sem correção registrada.</p>';
+    return `<li class="no${cs.length ? ' cheio' : ''}" style="--cor:${cor}" data-repo="${esc(o.repo)}" data-estado="${estado}" data-repete="${vezes >= 2}" data-semcommit="${falta}">
+  <span class="bolinha"></span>
+  <div class="corpo">
+    <p class="linha-meta"><span class="num">#${o.id} · ${esc(o.data)}</span><code>${esc(o.chave)}</code>${marcas}</p>
+    <h3>${esc(o.tarefa)}</h3>
+    <p class="relato">${esc(o.oQue)} · ${link(o.prova, 'ver a prova')}</p>
+    ${correcao}
+  </div>
+</li>`;
   };
 
   const blocos = repos
@@ -335,11 +332,26 @@ export function gerarPainel({ ocorrencias, correcoes, promovidas }, agora = new 
       const doRepo = ocorrencias.filter((o) => o.repo === r).sort((a, b) => b.data.localeCompare(a.data) || b.id - a.id);
       const ab = doRepo.filter((o) => !corrDe.has(o.id)).length;
       return `<section class="repo" data-repo="${esc(r)}">
-  <h2>${esc(r)} <small>${doRepo.length} ocorrência(s), ${ab} aberta(s)</small></h2>
-  ${doRepo.map(cartao).join('\n')}
+  <h2>${esc(r)} <span class="num">${doRepo.length} ocorrência${doRepo.length === 1 ? '' : 's'}${ab ? `, ${ab} aberta${ab === 1 ? '' : 's'}` : ''}</span></h2>
+  <ol class="trilho">${doRepo.map(ocorrencia).join('\n')}</ol>
 </section>`;
     })
     .join('\n');
+
+  const lateral = `<nav class="lateral" aria-label="Projetos">
+    <span class="marca">Falhas</span>
+    <ol>
+      <li><button class="item" data-repo="" aria-pressed="true"><span class="nome">Todos os projetos</span><span class="sub">${ocorrencias.length} ocorrência${ocorrencias.length === 1 ? '' : 's'}${abertas ? ` · <b>${abertas} aberta${abertas === 1 ? '' : 's'}</b>` : ''}</span></button></li>
+      ${repos
+        .map((r) => {
+          const doRepo = ocorrencias.filter((o) => o.repo === r);
+          const ab = doRepo.filter((o) => !corrDe.has(o.id)).length;
+          return `<li><button class="item" data-repo="${esc(r)}" aria-pressed="false"><span class="nome">${esc(r)}</span><span class="sub">${doRepo.length}${ab ? ` · <b>${ab} aberta${ab === 1 ? '' : 's'}</b>` : ' · tudo corrigido'}</span></button></li>`;
+        })
+        .join('')}
+    </ol>
+    <div class="pe"><small>Gerado em ${esc(agora.toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' }))} a partir do falhas.md</small></div>
+  </nav>`;
 
   return `<!DOCTYPE html>
 <html lang="pt-BR">
@@ -347,65 +359,54 @@ export function gerarPainel({ ocorrencias, correcoes, promovidas }, agora = new 
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Falhas dos agentes</title>
-<style>
-  :root { color-scheme: light dark; --fundo:#fafaf9; --texto:#1c1917; --suave:#78716c; --linha:#e7e5e4; --cartao:#fff;
-    --aberta:#b45309; --corrigida:#15803d; --regra:#1d4ed8; --voltou:#b91c1c; }
-  @media (prefers-color-scheme: dark) { :root { --fundo:#1c1917; --texto:#f5f5f4; --suave:#a8a29e; --linha:#44403c; --cartao:#292524;
-    --aberta:#fbbf24; --corrigida:#4ade80; --regra:#93c5fd; --voltou:#f87171; } }
-  * { box-sizing: border-box; }
-  body { margin:0; font:15px/1.5 system-ui, sans-serif; background:var(--fundo); color:var(--texto); }
-  main { max-width: 900px; margin: 0 auto; padding: 32px 20px 64px; }
-  h1 { margin:0 0 4px; font-size:26px; } .sub { color:var(--suave); margin:0 0 24px; }
-  .numeros { display:grid; grid-template-columns: repeat(auto-fit, minmax(140px,1fr)); gap:12px; margin-bottom:24px; }
-  .numeros div { background:var(--cartao); border:1px solid var(--linha); border-radius:10px; padding:12px 14px; }
-  .numeros b { display:block; font-size:24px; font-variant-numeric: tabular-nums; } .numeros span { color:var(--suave); font-size:13px; }
-  .decisao { border:1px solid var(--voltou); border-radius:10px; padding:12px 16px; margin-bottom:24px; }
-  .decisao h2 { font-size:16px; margin:0 0 6px; } .decisao ul { margin:0; padding-left:20px; }
-  .filtros { display:flex; flex-wrap:wrap; gap:8px; align-items:center; margin-bottom:24px; }
-  .filtros select, .filtros button { font:inherit; padding:6px 12px; border-radius:999px; border:1px solid var(--linha); background:var(--cartao); color:var(--texto); cursor:pointer; }
-  .filtros button[aria-pressed="true"] { border-color:var(--texto); font-weight:600; }
-  .repo h2 { font-size:19px; margin:32px 0 12px; } .repo h2 small { color:var(--suave); font-weight:400; font-size:14px; }
-  article { background:var(--cartao); border:1px solid var(--linha); border-radius:10px; padding:14px 16px; margin-bottom:12px; }
-  article header { display:flex; flex-wrap:wrap; gap:8px; align-items:center; font-size:13px; }
-  article h3 { font-size:16px; margin:8px 0; } article p { margin:8px 0 0; }
-  .id, .data { color:var(--suave); font-variant-numeric: tabular-nums; } code { font-size:13px; }
-  .estado, .marca { font-size:12px; padding:1px 8px; border-radius:999px; border:1px solid currentColor; }
-  .semcommit { color:var(--aberta); } .aberta { color:var(--aberta); } .corrigida { color:var(--corrigida); } .regra { color:var(--regra); } .voltou { color:var(--voltou); } .repete { color:var(--suave); }
-  .pendente { color:var(--suave); font-style:italic; } a { color:var(--regra); }
-  .vazio { color:var(--suave); padding:24px 0; }
+${FONTES}
+<style>${CSS_BASE}
+.resumo{color:var(--suave);font-size:17px;max-width:62ch;margin:14px 0 32px}.resumo b{color:var(--texto);font-weight:600}
+.destaque li{display:block}
+.filtros{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px}
+.repo{padding-top:28px;border-top:1px solid var(--linha);margin-top:8px}
+.repo h2{font-size:24px;margin-bottom:18px;display:flex;align-items:baseline;gap:14px}
+.trilho .no{padding:10px 0 18px}
+.corpo{min-width:0}
+.linha-meta{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:0}
+.linha-meta code{color:var(--suave)}
+.selo{font:12px 'Geist Mono';padding:1px 9px;border-radius:999px;color:var(--cor);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--cor) 45%,transparent)}
+h3{font:600 17px/1.35 'Geist';margin:8px 0 6px}
+.relato{margin:0;color:var(--texto);max-width:75ch}
+.como{margin:10px 0 0;color:var(--suave);max-width:75ch}
+.rotulo-campo{display:block;font:12px 'Geist Mono';color:var(--fraco);margin-bottom:2px}
+.pendente{font-style:italic;color:var(--fraco)}
+.relato a,.como a{color:var(--verde)}
+[hidden]{display:none!important}
 </style>
 </head>
 <body>
-<main>
-  <h1>Falhas dos agentes</h1>
-  <p class="sub">Gerado em ${esc(agora.toLocaleString('pt-BR'))} a partir do falhas.md.</p>
-  <div class="numeros">
-    <div><b>${ocorrencias.length}</b><span>ocorrências</span></div>
-    <div><b>${ocorrencias.length - abertas}</b><span>corrigidas${semCommit ? `, ${semCommit} sem commit` : ''}</span></div>
-    <div><b>${abertas}</b><span>abertas</span></div>
-    <div><b>${candidatas.length}</b><span>candidatas a regra</span></div>
-    <div><b>${promovidas.length}</b><span>viraram regra</span></div>
-  </div>
-  ${decisao.length ? `<div class="decisao"><h2>Pedem sua decisão</h2><ul>${decisao.join('')}</ul></div>` : ''}
+<div class="casca">
+${lateral}
+<main class="palco">
+  <header class="cab"><h1>Falhas dos agentes</h1></header>
+  <p class="resumo"><b>${ocorrencias.length}</b> ocorrência${ocorrencias.length === 1 ? '' : 's'}: <b>${ocorrencias.length - abertas}</b> corrigida${ocorrencias.length - abertas === 1 ? '' : 's'}${semCommit ? ` (${semCommit} sem commit)` : ''} e <b>${abertas}</b> aberta${abertas === 1 ? '' : 's'}. <b>${promovidas.length}</b> ${promovidas.length === 1 ? 'virou' : 'viraram'} regra${candidatas.length ? `, <b>${candidatas.length}</b> ${candidatas.length === 1 ? 'é candidata' : 'são candidatas'}` : ''}.</p>
+  ${decisao.length ? `<section class="destaque"><h2>Pedem sua decisão</h2><ul>${decisao.join('')}</ul></section>` : ''}
   <div class="filtros" role="group" aria-label="Filtros">
-    <select id="repo" aria-label="Projeto"><option value="">Todos os projetos</option>${repos.map((r) => `<option>${esc(r)}</option>`).join('')}</select>
-    <button data-estado="" aria-pressed="true">Todas</button>
-    <button data-estado="aberta" aria-pressed="false">Abertas</button>
-    <button data-estado="corrigida" aria-pressed="false">Corrigidas</button>
-    <button data-estado="semcommit" aria-pressed="false">Sem commit</button>
-    <button id="repete" aria-pressed="false">Só as que repetem</button>
+    <button class="pilula" data-estado="" aria-pressed="true">Todas</button>
+    <button class="pilula" data-estado="aberta" aria-pressed="false">Abertas</button>
+    <button class="pilula" data-estado="corrigida" aria-pressed="false">Corrigidas</button>
+    <button class="pilula" data-estado="semcommit" aria-pressed="false">Sem commit</button>
+    <button class="pilula" id="repete" aria-pressed="false">Só as que repetem</button>
   </div>
   ${ocorrencias.length ? blocos : '<p class="vazio">Nenhuma falha registrada ainda.</p>'}
 </main>
+</div>
 <script>
   const f = { repo: '', estado: '', repete: false };
   function aplicar() {
-    for (const a of document.querySelectorAll('article')) {
+    for (const a of document.querySelectorAll('li.no')) {
       a.hidden = (f.repo && a.dataset.repo !== f.repo) || (f.estado === 'semcommit' ? a.dataset.semcommit !== 'true' : f.estado && a.dataset.estado !== f.estado) || (f.repete && a.dataset.repete !== 'true');
     }
-    for (const s of document.querySelectorAll('section.repo')) s.hidden = ![...s.querySelectorAll('article')].some((a) => !a.hidden);
+    for (const s of document.querySelectorAll('section.repo')) s.hidden = ![...s.querySelectorAll('li.no')].some((a) => !a.hidden);
+    for (const b of document.querySelectorAll('.lateral button[data-repo]')) b.setAttribute('aria-pressed', String(b.dataset.repo === f.repo));
   }
-  document.getElementById('repo').onchange = (e) => { f.repo = e.target.value; aplicar(); };
+  for (const b of document.querySelectorAll('.lateral button[data-repo]')) b.onclick = () => { f.repo = b.dataset.repo; aplicar(); };
   for (const b of document.querySelectorAll('button[data-estado]')) b.onclick = () => {
     f.estado = b.dataset.estado;
     for (const o of document.querySelectorAll('button[data-estado]')) o.setAttribute('aria-pressed', String(o === b));
@@ -414,7 +415,7 @@ export function gerarPainel({ ocorrencias, correcoes, promovidas }, agora = new 
   const r = document.getElementById('repete');
   r.onclick = () => { f.repete = !f.repete; r.setAttribute('aria-pressed', String(f.repete)); aplicar(); };
   const pedido = new URLSearchParams(location.search).get('repo');
-  if (pedido) { document.getElementById('repo').value = pedido; f.repo = document.getElementById('repo').value; aplicar(); }
+  if (pedido && document.querySelector('.lateral button[data-repo="' + CSS.escape(pedido) + '"]')) { f.repo = pedido; aplicar(); }
 </script>
 </body>
 </html>

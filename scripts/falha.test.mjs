@@ -100,7 +100,7 @@ test('painel: por projeto, com estado, decisão pendente e texto escapado', () =
     correcoes: [{ id: 1, data: '2026-12-01', como: 'corrigiu o teste', link: 'https://x/pr/1' }],
     promovidas: [{ chave: 'lint', data: '2026-12-05', regra: 'oxlint no pre-commit' }],
   });
-  assert.match(html, /<h2>app-a <small>2 ocorrência\(s\), 1 aberta\(s\)/);
+  assert.match(html, /<h2>app-a <span class="num">2 ocorrências, 1 aberta</);
   assert.match(html, /<h2>app-b /);
   assert.match(html, /corrigiu o teste/);
   assert.match(html, /<code>ci-vermelha<\/code> apareceu 2 vezes/);
@@ -113,5 +113,5 @@ test('painel: por projeto, com estado, decisão pendente e texto escapado', () =
     promovidas: [],
   });
   assert.match(semCommit, /falta o commit/);
-  assert.match(semCommit, /corrigidas, 1 sem commit/);
+  assert.match(semCommit, /\(1 sem commit\)/);
 });
