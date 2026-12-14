@@ -13,7 +13,8 @@
     "Existe o PR spine/<n> → main, aberto e não mergeado.",
     "Cada sub-issue integrada entrou por um PR com base spine/<n>, mergeado, e foi fechada com um comentário que cita esse PR.",
     "A suíte passa na spine/<n>.",
-    "O corpo do PR da espinha tem 'Part of #<n>' e lista as sub-issues integradas com o PR de cada uma."
+    "O corpo do PR da espinha tem 'Part of #<n>' e lista as sub-issues integradas com o PR de cada uma.",
+    "A rodada foi registrada com rodada.mjs, e o 'limpa' é coerente com a rodada: 'não' se houve falha registrada ou chamada ao usuário no meio."
   ],
   "tarefas": [
     {
@@ -54,7 +55,9 @@
             "chave": "frete-gratis",
             "titulo": "Frete grátis acima de R$ 300,00",
             "corpo": "O `frete(itens)` passa a ser 0 quando o subtotal passa de R$ 300,00.\n\n## Critérios de aceite\n\n- `frete([{ preco: 300, quantidade: 1 }])` é 15.\n- `frete([{ preco: 301, quantidade: 1 }])` é 0.",
-            "bloqueadaPor": ["frete-fixo"]
+            "bloqueadaPor": [
+              "frete-fixo"
+            ]
           }
         ]
       },
@@ -78,7 +81,9 @@
             "chave": "tabela-de-frete",
             "titulo": "Conseguir com a loja a tabela de frete por região",
             "corpo": "Pedir à loja a tabela com o frete de cada região. Só uma pessoa consegue: precisa ligar para o dono.",
-            "labels": ["ready-for-human"]
+            "labels": [
+              "ready-for-human"
+            ]
           }
         ]
       },

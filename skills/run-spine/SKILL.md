@@ -219,6 +219,11 @@ Quando a fila estiver vazia e não houver worktree aberta:
    O corpo leva `Part of #<n>`, a lista das sub-issues integradas com o PR de cada uma, as que ficaram de fora e por quê, as migrações novas, o que precisa acontecer antes do merge, e as seções "A conferir", "Decisões para conferir" e "Fica de fora" que os agentes deixaram nos PRs. Escreva o arquivo com heredoc.
 5. **Não faça o merge.** Ele é do usuário, porque dispara o deploy.
 6. Remova a worktree temporária. Se der `Permission denied`, use `rm -rf` e `git worktree prune`.
+7. **Registre a rodada.** É a régua da autonomia: 3 rodadas limpas seguidas num projeto liberam a run-spine para rodar sozinha nele. Limpa é: nenhuma falha registrada nesta rodada (conte pelo arquivo de estado), o PR da espinha com a CI verde e nenhuma chamada ao usuário no meio. Na dúvida, não é limpa, e o motivo vai na nota.
+   ```bash
+   node C:/Users/dannk/Code/skills/scripts/rodada.mjs registrar --repo <nome curto do repo> --espinha "#<n> <título>" --pr <url do PR da espinha> --integradas <x> --pendentes <y> --falhas <z> --limpa sim|nao --nota "<uma frase>"
+   ```
+   O que o script responder sobre a sequência de limpas vai para o relatório.
 
 ## Relatório final ao usuário
 
@@ -231,6 +236,7 @@ Curto, em português:
 - **Migrações:** o que o campo **Migrações no relatório** do perfil pede.
 - **Antes do merge, fora do código:** o que o campo do perfil manda conferir e as sub-issues `ready-for-human` da espinha que precisam vir antes. Tire isso do diff e das issues, sem chutar.
 - **Deploy:** o resultado das checagens de deploy do perfil.
+- **Rodada:** limpa ou não (e por quê), e quantas limpas seguidas o projeto tem.
 - Lembrete: marcar **Build** no checklist da espinha só depois do merge na `main`. Você não marca.
 
 ## Regras

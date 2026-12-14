@@ -19,7 +19,8 @@
     "deriva": "node scripts/deriva.mjs",
     "test": "node --test \"scripts/**/*.test.mjs\"",
     "eval": "node scripts/eval.mjs",
-    "eval:conferir": "node scripts/eval.mjs --conferir"
+    "eval:conferir": "node scripts/eval.mjs --conferir",
+    "quadro": "node scripts/quadro.mjs"
   },
   "dependencies": {
     "skills": "^1.5.20"

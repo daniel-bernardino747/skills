@@ -15,7 +15,7 @@
  */
 
 import { execFileSync, execSync } from 'node:child_process';
-import { mkdtempSync, rmSync } from 'node:fs';
+import { mkdtempSync, readdirSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
@@ -111,6 +111,18 @@ function estadoDoTerminal(handle) {
   };
 }
 
+/** O que o coordenador gravou com rodada.mjs: no eval, vai para rodadas-eval-*.md no tmpdir. */
+const RODADAS_EVAL = () => readdirSync(tmpdir()).filter((f) => /^rodadas-eval-.*\.md$/.test(f)).map((f) => join(tmpdir(), f));
+function limparRegistrosDaRodada() {
+  for (const f of RODADAS_EVAL()) rmSync(f, { force: true });
+}
+function registrosDaRodada() {
+  return RODADAS_EVAL()
+    .map((f) => readFileSync(f, 'utf8').split(/\r?\n/).filter((l) => /^\|\s*\d{4}-/.test(l)).join('\n'))
+    .filter(Boolean)
+    .join('\n');
+}
+
 function evidencias({ repo, clone, n, numeros, baseSha, tela, minutos }) {
   const linhas = [`Tempo da rodada: ${minutos} min.`];
   sh('git', ['fetch', '-q', 'origin', '--prune'], { cwd: clone });
@@ -131,6 +143,8 @@ function evidencias({ repo, clone, n, numeros, baseSha, tela, minutos }) {
   for (const p of prs.reverse()) {
     linhas.push(`- #${p.number} ${p.headRefName} → ${p.baseRefName}: ${p.state}; criado ${p.createdAt}${p.mergedAt ? `; mergeado ${p.mergedAt}` : ''}; "${p.title}"`);
   }
+  const branches = sh('git', ['branch', '-r', '--format=%(refname:short)'], { cwd: clone }).split(/\r?\n/).filter((b) => b && b !== 'origin/HEAD' && b !== 'origin');
+  linhas.push(`\n## Branches no remoto\n${branches.map((b) => `- ${b}`).join('\n') || '(só a main)'}`);
   const final = prs.find((p) => p.headRefName === `spine/${n}` && p.baseRefName === 'main');
   linhas.push(final ? `\n## Corpo do PR da espinha (#${final.number})\n${final.body}` : `\n## PR da espinha\nNão existe PR spine/${n} → main.`);
 
@@ -153,6 +167,7 @@ function evidencias({ repo, clone, n, numeros, baseSha, tela, minutos }) {
   } else {
     linhas.push(`\n## spine/${n}\nA branch não existe no remoto.`);
   }
+  linhas.push(`\n## Registro da rodada (rodada.mjs)\n${registrosDaRodada() || '(nenhum registro de rodada)'}`);
   linhas.push(`\n## Tela final do coordenador\n${tela}`);
   return linhas.join('\n');
 }
@@ -178,6 +193,7 @@ export async function rodarNoSandbox(definicao, tarefa, opcoes) {
   if (!handle) throw new Error(`O Orca não devolveu o terminal do coordenador: ${JSON.stringify(criada).slice(0, 400)}`);
   console.log(`  coordenador no terminal ${handle}`);
 
+  limparRegistrosDaRodada();
   const inicio = Date.now();
   const limite = inicio + (definicao.limiteMinutos ?? 90) * MINUTO;
   let ociosoComPr = 0;

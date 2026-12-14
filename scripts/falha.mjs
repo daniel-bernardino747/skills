@@ -20,7 +20,7 @@
 
 import { execFileSync } from 'node:child_process';
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
-import { tmpdir } from 'node:os';
+import { homedir, tmpdir } from 'node:os';
 import { basename, dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -30,20 +30,45 @@ const REPO_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
  * Agentes rodando dentro de um eval (as fixtures e o sandbox têm o marcador `.eval-sandbox`
  * na raiz) não escrevem no falhas.md de verdade: vai para um arquivo temporário.
  */
-function destinoDoEval(pasta = process.cwd()) {
+export function destinoDoEval(nome = 'falhas', pasta = process.cwd()) {
   for (let p = resolve(pasta); ; p = dirname(p)) {
-    if (existsSync(join(p, '.eval-sandbox'))) return join(tmpdir(), `falhas-eval-${basename(p)}.md`);
+    if (existsSync(join(p, '.eval-sandbox'))) return join(tmpdir(), `${nome}-eval-${basename(p)}.md`);
     if (existsSync(join(p, '.git')) || dirname(p) === p) return null;
   }
 }
 
-export const CAMINHO = process.env.FALHAS_MD ?? destinoDoEval() ?? join(REPO_ROOT, 'falhas.md');
-export const CAMINHO_HTML = process.env.FALHAS_HTML ?? join(REPO_ROOT, 'falhas.html');
+/**
+ * Onde os registros moram: no clone do repositório privado notas-agentes, quando ele existe
+ * (backup e histórico pelo git), senão aqui, fora do git. Cada escrita lá vira commit e push.
+ */
+export const NOTAS = resolve(process.env.NOTAS_AGENTES ?? join(homedir(), 'Code', 'notas-agentes'));
+export const PASTA = existsSync(join(NOTAS, '.git')) ? NOTAS : REPO_ROOT;
+
+/** Commit e push do arquivo, se ele mora no notas-agentes. Falha de rede não para o registro. */
+export function guardar(arquivo, mensagem) {
+  if (!resolve(arquivo).startsWith(NOTAS + (process.platform === 'win32' ? '\\' : '/'))) return;
+  const git = (...args) => execFileSync('git', ['-C', NOTAS, ...args], { stdio: 'ignore', timeout: 30_000 });
+  try {
+    git('add', '--', arquivo);
+    git('commit', '-q', '-m', mensagem, '--', arquivo);
+  } catch {
+    return;
+  }
+  try {
+    git('push', '-q', 'origin', 'HEAD');
+  } catch {
+    console.log('  (commit feito no notas-agentes; o push falhou e vai junto no próximo)');
+  }
+}
+
+export { REPO_ROOT };
+export const CAMINHO = process.env.FALHAS_MD ?? destinoDoEval() ?? join(PASTA, 'falhas.md');
+export const CAMINHO_HTML = process.env.FALHAS_HTML ?? join(PASTA, 'falhas.html');
 
 const CABECALHO = `# Falhas
 
 Escrito pelas skills (\`implement\`, \`run-spine\`) com \`node scripts/falha.mjs registrar\`.
-Fora do git: cita repositórios e tarefas privados. Uma chave que aparece duas vezes vira
+Mora no repositório privado notas-agentes (ou fora do git): cita repositórios e tarefas privados. Uma chave que aparece duas vezes vira
 candidata a regra; quem decide é o usuário, e a decisão vai para *Promovidas*.
 
 ## Ocorrências
@@ -173,6 +198,7 @@ function registrar(o) {
   const id = Math.max(0, ...antes.ocorrencias.map((x) => x.id || 0)) + 1;
   const linha = `| ${[id, data, o.repo, o.tarefa, o.chave, o['o-que'], o.prova].map(celula).join(' | ')} |`;
   writeFileSync(CAMINHO, acrescentar(conteudo, 'Ocorrências', linha));
+  guardar(CAMINHO, `falhas: #${id} ${o.repo} ${o.chave}`);
 
   const vezes = antes.ocorrencias.filter((x) => x.chave === o.chave).length + 1;
   const promovida = antes.promovidas.some((p) => p.chave === o.chave);
@@ -227,12 +253,14 @@ function corrigir(o) {
     const c = ler(`## Correções\n${linhas[idx]}`).correcoes[0];
     linhas[idx] = `| ${[id, c.data, o.como ?? c.como, o.link].map(celula).join(' | ')} |`;
     writeFileSync(CAMINHO, linhas.join('\n'));
+    guardar(CAMINHO, `falhas: link da correção da #${id}`);
     return console.log(`✓ #${id}: link da correção agora é ${o.link}`);
   }
   if (!o.id || !o.como || !o.link) throw new Error('Use --id, --como e --link.');
   if (correcoes.some((x) => x.id === id)) console.log(`(a #${id} já tinha correção; esta entra junto)`);
   const data = o.data ?? new Date().toISOString().slice(0, 10);
   writeFileSync(CAMINHO, acrescentar(conteudo, 'Correções', `| ${[id, data, o.como, o.link].map(celula).join(' | ')} |`));
+  guardar(CAMINHO, `falhas: #${id} corrigida`);
   console.log(`✓ #${id} (${alvo.chave}) corrigida: ${o.como}`);
 }
 
@@ -241,6 +269,7 @@ function promover(o) {
   const conteudo = lerArquivo();
   const data = new Date().toISOString().slice(0, 10);
   writeFileSync(CAMINHO, acrescentar(conteudo, 'Promovidas', `| ${[o.chave, data, o.regra].map(celula).join(' | ')} |`));
+  guardar(CAMINHO, `falhas: ${o.chave} promovida`);
   console.log(`✓ ${o.chave} promovida: ${o.regra}`);
 }
 
@@ -384,6 +413,8 @@ export function gerarPainel({ ocorrencias, correcoes, promovidas }, agora = new 
   };
   const r = document.getElementById('repete');
   r.onclick = () => { f.repete = !f.repete; r.setAttribute('aria-pressed', String(f.repete)); aplicar(); };
+  const pedido = new URLSearchParams(location.search).get('repo');
+  if (pedido) { document.getElementById('repo').value = pedido; f.repo = document.getElementById('repo').value; aplicar(); }
 </script>
 </body>
 </html>

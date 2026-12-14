@@ -85,6 +85,31 @@ O `resultado.json` guarda a nota e o hash da skill e das tarefas. A CI roda
 `npm run eval:conferir`: se a skill ou as tarefas mudaram depois do último eval, fica vermelha.
 Mudou a skill, rode o eval e commite o resultado junto.
 
+### Quadro das espinhas
+
+```bash
+npm run quadro    # http://127.0.0.1:4747: uma raia por projeto com perfil da run-spine
+```
+
+Cada espinha aberta mostra as sub-issues em colunas (pronta, bloqueada, em andamento, PR
+aberto, integrada, fora da rodada), lidas na hora do `gh` e das worktrees. O botão **Rodar
+spine** pede confirmação e abre o coordenador no Orca com `/run-spine <n> --max <m>`; fica
+desligado quando não há sub-issue pronta ou já há coordenador na espinha. O servidor só
+escuta em 127.0.0.1, e o disparo exige o token da página. No topo, **Espera você** junta as
+issues `ready-for-human` e `needs-info` de todos os projetos, as que mais destravam primeiro; em
+cada projeto, a régua das rodadas limpas seguidas.
+
+### Rodadas da run-spine
+
+```bash
+node scripts/rodada.mjs listar   # rodadas por projeto e a sequência de limpas
+```
+
+O coordenador da `run-spine` registra cada rodada no fim (`rodada.mjs registrar`). Limpa é: nenhuma
+falha registrada, o PR da espinha verde e nenhuma chamada ao usuário no meio. Três limpas seguidas
+num projeto liberam a `run-spine` para rodar sozinha nele. O `rodadas.md` mora no `notas-agentes`,
+como o `falhas.md`.
+
 ### Arquivo de falhas
 
 ```bash
@@ -98,8 +123,9 @@ A `implement` e a `run-spine` registram sozinhas (`node scripts/falha.mjs regist
 cada falha objetiva: CI vermelha depois do push, `npm run control` reprovando um fluxo,
 review apontando o que um lint pegaria. Cada linha leva uma chave curta e o link da prova.
 Na segunda ocorrência da mesma chave, o script avisa, e a decisão de virar regra é minha.
-O `falhas.md` fica **fora do git**: ele cita repositórios e tarefas privados, e este
-repositório é público. O `npm run deriva` também aponta chaves parecidas e repetidas sem decisão.
+O `falhas.md` cita repositórios e tarefas privados, e este repositório é público: ele mora no
+clone do repositório privado `notas-agentes` (`~/Code/notas-agentes`, ou `NOTAS_AGENTES`), onde
+cada escrita vira commit e push. Sem esse clone, fica aqui, fora do git. O `npm run deriva` também aponta chaves parecidas e repetidas sem decisão.
 
 ## Adicionar uma skill de terceiro
 
