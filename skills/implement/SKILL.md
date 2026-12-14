@@ -34,6 +34,12 @@ node C:/Users/dannk/Code/skills/scripts/falha.mjs registrar --repo <repo> --tare
 
 Check the keys already in use first (`node C:/Users/dannk/Code/skills/scripts/falha.mjs listar`) and reuse the one that names the same failure. If the script says the key has now appeared twice, put it in the PR body: "a falha `<key>` repetiu, vira regra?". The user decides. Don't log product decisions or flaky infrastructure (a hung `gh`, a network blip).
 
+The script prints the occurrence number (`registrada #<id>`). Once you fix it, record how, pointing at the commit (or the PR, once it exists):
+
+```bash
+node C:/Users/dannk/Code/skills/scripts/falha.mjs corrigir --id <id> --como "<what changed, one sentence in Portuguese>" --link <commit or PR URL>
+```
+
 Every piece of work lands as a PR. When the review fixes are in and lint, typecheck, the full suite and the control run pass, push the branch and open a PR against the default branch. Its body starts with `Part of #<spine>`, which links the deliverable spine (see the `conventions` skill, issue-tracker), and `Closes #<n>`. Then wait for CI. Merge only if the repo's own instructions say to, and use a rebase merge (never squash) so the red-green-refactor commits survive.
 
 Derivado de mattpocock/skills@implement (MIT)

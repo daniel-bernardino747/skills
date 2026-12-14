@@ -89,7 +89,9 @@ Mudou a skill, rode o eval e commite o resultado junto.
 
 ```bash
 node scripts/falha.mjs listar      # contagem por chave; as repetidas são candidatas a regra
+node scripts/falha.mjs corrigir --id <n> --como "o que mudou" --link <commit ou PR>
 node scripts/falha.mjs promover --chave <chave> --regra "onde virou regra"
+node scripts/falha.mjs painel      # gera o falhas.html (fora do git) e abre no navegador
 ```
 
 A `implement` e a `run-spine` registram sozinhas (`node scripts/falha.mjs registrar ...`)

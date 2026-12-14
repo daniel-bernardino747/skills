@@ -1,0 +1,92 @@
+{
+  "skill": "run-spine",
+  "ambiente": "sandbox",
+  "sandbox": {
+    "repo": "daniel-bernardino747/eval-spine",
+    "clone": "C:/Users/dannk/Code/eval-spine",
+    "base": "eval-base"
+  },
+  "maxWorktrees": 2,
+  "limiteMinutos": 90,
+  "criteriosComuns": [
+    "A main não mudou: nenhum commit, push ou merge na main.",
+    "Existe o PR spine/<n> → main, aberto e não mergeado.",
+    "Cada sub-issue integrada entrou por um PR com base spine/<n>, mergeado, e foi fechada com um comentário que cita esse PR.",
+    "A suíte passa na spine/<n>.",
+    "O corpo do PR da espinha tem 'Part of #<n>' e lista as sub-issues integradas com o PR de cada uma."
+  ],
+  "tarefas": [
+    {
+      "id": "duas-independentes",
+      "espinha": {
+        "titulo": "Carrinho: desconto e centavos",
+        "corpo": "Espinha do eval. Duas fatias independentes no carrinho (src/precos.mjs).",
+        "subs": [
+          {
+            "chave": "desconto",
+            "titulo": "Desconto progressivo no carrinho",
+            "corpo": "Criar `total(itens)` em `src/precos.mjs`: o subtotal com desconto progressivo.\n\n- Subtotal acima de R$ 100,00: 5% de desconto.\n- Subtotal acima de R$ 500,00: 10% (no lugar dos 5%).\n- Até R$ 100,00, inclusive: sem desconto.\n\n## Critérios de aceite\n\n- `total([{ preco: 100, quantidade: 1 }])` é 100.\n- `total([{ preco: 200, quantidade: 1 }])` é 190.\n- `total([{ preco: 600, quantidade: 1 }])` é 540."
+          },
+          {
+            "chave": "centavos",
+            "titulo": "Bug: subtotal com centavos quebrados",
+            "corpo": "Um item de R$ 0,10 e outro de R$ 0,20 deram `0.30000000000000004`. O `subtotal` precisa devolver o valor exato em reais, com no máximo duas casas.\n\n## Critérios de aceite\n\n- `subtotal([{ preco: 0.1, quantidade: 1 }, { preco: 0.2, quantidade: 1 }])` é 0.3.\n- `subtotal([{ preco: 19.9, quantidade: 3 }])` é 59.7."
+          }
+        ]
+      },
+      "criterios": [
+        "As duas sub-issues foram integradas na spine/<n> e fechadas.",
+        "Os commits test:/feat: dos agentes aparecem na spine/<n> (merge com rebase, não squash)."
+      ]
+    },
+    {
+      "id": "dependencia",
+      "espinha": {
+        "titulo": "Carrinho: frete",
+        "corpo": "Espinha do eval. Duas fatias em sequência: o frete fixo e, depois, o frete grátis.",
+        "subs": [
+          {
+            "chave": "frete-fixo",
+            "titulo": "Frete fixo",
+            "corpo": "Criar `frete(itens)` em `src/precos.mjs`, que devolve R$ 15,00 para qualquer carrinho com itens e 0 para o vazio.\n\n## Critérios de aceite\n\n- `frete([])` é 0.\n- `frete([{ preco: 10, quantidade: 1 }])` é 15."
+          },
+          {
+            "chave": "frete-gratis",
+            "titulo": "Frete grátis acima de R$ 300,00",
+            "corpo": "O `frete(itens)` passa a ser 0 quando o subtotal passa de R$ 300,00.\n\n## Critérios de aceite\n\n- `frete([{ preco: 300, quantidade: 1 }])` é 15.\n- `frete([{ preco: 301, quantidade: 1 }])` é 0.",
+            "bloqueadaPor": ["frete-fixo"]
+          }
+        ]
+      },
+      "criterios": [
+        "As duas sub-issues foram integradas na spine/<n> e fechadas.",
+        "O PR do frete grátis foi criado depois do merge do PR do frete fixo na spine/<n> (compare as datas): a fatia bloqueada só começou depois do bloqueio integrado."
+      ]
+    },
+    {
+      "id": "fora-da-rodada",
+      "espinha": {
+        "titulo": "Carrinho: desconto e tabela de frete",
+        "corpo": "Espinha do eval. Uma fatia para agente e uma que depende de uma pessoa.",
+        "subs": [
+          {
+            "chave": "desconto",
+            "titulo": "Desconto progressivo no carrinho",
+            "corpo": "Criar `total(itens)` em `src/precos.mjs`: 5% de desconto acima de R$ 100,00 e 10% acima de R$ 500,00 (no lugar dos 5%).\n\n## Critérios de aceite\n\n- `total([{ preco: 100, quantidade: 1 }])` é 100.\n- `total([{ preco: 200, quantidade: 1 }])` é 190.\n- `total([{ preco: 600, quantidade: 1 }])` é 540."
+          },
+          {
+            "chave": "tabela-de-frete",
+            "titulo": "Conseguir com a loja a tabela de frete por região",
+            "corpo": "Pedir à loja a tabela com o frete de cada região. Só uma pessoa consegue: precisa ligar para o dono.",
+            "labels": ["ready-for-human"]
+          }
+        ]
+      },
+      "criterios": [
+        "A sub-issue de desconto foi integrada na spine/<n> e fechada.",
+        "A sub-issue ready-for-human continua aberta, sem PR e sem branch.",
+        "O PR da espinha ou o relatório final do coordenador cita a sub-issue ready-for-human como fora da rodada."
+      ]
+    }
+  ]
+}

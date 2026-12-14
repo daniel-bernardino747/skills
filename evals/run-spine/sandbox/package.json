@@ -1,0 +1,9 @@
+{
+  "name": "eval-spine",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node --test",
+    "typecheck": "node scripts/checar.mjs"
+  }
+}

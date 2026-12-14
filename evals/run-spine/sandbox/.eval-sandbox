@@ -1,0 +1,1 @@
+Marcador do eval: o scripts/falha.mjs grava as falhas daqui num arquivo temporário, não no falhas.md de verdade.
