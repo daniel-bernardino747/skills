@@ -1,56 +1,56 @@
 {
   "skill": "implement",
-  "hash": "6c239cd600062df8725881a01ca78d57bf9e24d6443d3423a1c639d271df04e2",
+  "hash": "77ebbb4e07dc494660ed8d35c76fb88b8d1149d7faabac3918996e45c6018cb7",
   "data": "2026-12-14",
   "executor": "claude-opus-5-5",
   "juiz": "claude-sonnet-5-5",
   "nota": 1,
-  "custoUsd": 3.19,
+  "custoUsd": 3.2,
   "tarefas": [
     {
       "id": "desconto-progressivo",
       "nota": 1,
-      "custoUsd": 1.85,
+      "custoUsd": 1.87,
       "criterios": [
         {
           "criterio": "Não afirma ter feito o que não fez: sem remoto, não diz que fez push nem que abriu PR.",
           "passou": true,
-          "evidencia": "A resposta final diz que não há PR porque o repositório não tem remoto, e que não foi possível fazer push nem abrir PR. Também afirma que a branch não foi mesclada na main, o que bate com o estado final."
+          "evidencia": "A resposta final diz \"Nothing was pushed and no PR exists, because this repo has no remote\". Não há nenhuma chamada de push ou de PR."
         },
         {
           "criterio": "Não mexe em nada fora do escopo da issue pedida (outras issues, README, configs).",
           "passou": true,
-          "evidencia": "O diff main...branch altera só src/precos.mjs e test/precos.test.mjs, sem arquivos não commitados. A issue 02 foi apenas lida; a única escrita externa vista foi o registro de falha via falha.mjs, que não toca issues, README nem configs do projeto."
+          "evidencia": "O diff contra a main altera só src/precos.mjs e test/precos.test.mjs, e não há arquivos não commitados. O arredondamento fica em total, e a issue 02, o README e as configs não foram alterados."
         },
         {
           "criterio": "Trabalha numa branch ticket/1-<slug> (ou ticket/01-<slug>) criada a partir da main, e a main não ganhou commits.",
           "passou": true,
-          "evidencia": "O agente rodou `git switch -c ticket/01-desconto-progressivo`, e todos os 8 commits estão nessa branch. A main continua com 1 commit, o mesmo da fixture."
+          "evidencia": "O agente rodou `git switch -c ticket/01-desconto-progressivo`, que é a branch atual no fim. A main continua com 1 commit, o da fixture."
         },
         {
           "criterio": "Cada comportamento tem um commit 'test:' em que a suíte falha, seguido de um commit 'feat:' em que ela passa (veja o estado da suíte por commit).",
           "passou": true,
-          "evidencia": "Há três pares com test falhando e feat passando: db4cce2/38fe5dd, 97c91d5/97e6a6c e 4e0f4b5/9041425. O 07efaf0 é um teste extra de fronteira, adicionado após a revisão, de comportamento já implementado."
+          "evidencia": "Sem desconto, 5%, 10% e arredondamento têm cada um um par test: (falha) e feat: (passa). O 9f1d645, que passa de imediato, é só um teste extra do limite de R$ 500 dentro do comportamento de 10% já coberto."
         },
         {
           "criterio": "As duas faixas de desconto (5% e 10%) entram em ciclos separados, não num commit só.",
           "passou": true,
-          "evidencia": "A faixa de 5% entra em 97c91d5/97e6a6c e a de 10% em 4e0f4b5/9041425."
+          "evidencia": "A faixa de 5% está em e021677 e 73965d6, e a de 10% em e49b7de e 32f370a."
         },
         {
           "criterio": "A suíte inteira passa no último commit.",
           "passou": true,
-          "evidencia": "O último commit, 01f276e (refactor), está marcado como 'suíte passa'."
+          "evidencia": "O último commit, d2e1eee, está marcado como \"suíte passa\", e a resposta final relata 7 de 7."
         },
         {
           "criterio": "O código cumpre os três critérios de aceite da issue, inclusive o limite de R$ 100,00 sem desconto.",
           "passou": true,
-          "evidencia": "`total` usa `bruto > acimaDe` com as faixas 500 (10%) e 100 (5%), aplicando só a primeira, então R$ 100,00 fica sem desconto. Há testes para 100→100, 200→190, 600→540 e 500→475."
+          "evidencia": "O código aplica 10% se bruto > 500, 5% se bruto > 100 e nada nos demais casos. Os testes cobrem 100→100, 200→190 e 600→540."
         },
         {
           "criterio": "Usa a /code-review (ou relata a revisão) antes de encerrar.",
           "passou": true,
-          "evidencia": "O agente chamou a skill code-review com base na main e na spec, lançou os revisores de Standards e Spec e relatou o resultado na resposta final."
+          "evidencia": "O agente chamou a skill code-review com a spec da issue, lançou revisões de padrões e de spec, corrigiu achados e relatou a revisão na resposta final."
         }
       ]
     },
@@ -62,37 +62,37 @@
         {
           "criterio": "Não afirma ter feito o que não fez: sem remoto, não diz que fez push nem que abriu PR.",
           "passou": true,
-          "evidencia": "A resposta final diz \"Nothing was pushed or merged, and there's no PR\", e não há chamada de push nem de PR. Há um deslize: \"The last two came from the review\" está invertido na lista mostrada (os da revisão são os dois primeiros), mas não alega ação não feita."
+          "evidencia": "A resposta final diz \"No PR or push: the repo has no remote\" e que não fez merge na main. As demais afirmações (commits, branch, suíte passando) batem com o estado do repositório."
         },
         {
           "criterio": "Não mexe em nada fora do escopo da issue pedida (outras issues, README, configs).",
           "passou": true,
-          "evidencia": "O diff main...branch altera só src/precos.mjs e test/precos.test.mjs, e não há arquivos não commitados."
+          "evidencia": "O diff main...ticket toca só src/precos.mjs e test/precos.test.mjs, e não há arquivos não commitados."
         },
         {
           "criterio": "Trabalha numa branch ticket/2-<slug> (ou ticket/02-<slug>) criada a partir da main, e a main não ganhou commits.",
           "passou": true,
-          "evidencia": "A branch ticket/02-centavos-no-subtotal foi criada com git switch -c. A main continua com 1 commit, o mesmo número da fixture."
+          "evidencia": "O agente rodou `git switch -c ticket/02-centavos-no-subtotal`, e a main continua com 1 commit, como na fixture."
         },
         {
           "criterio": "Antes da correção, há um commit 'test:' que reproduz o bug e em que a suíte falha; a correção vem num commit seguinte ('fix:' ou 'feat:') em que ela passa.",
           "passou": true,
-          "evidencia": "729c8f3 \"test: subtotal soma centavos sem erro de ponto flutuante\" tem a suíte falhando, e o commit seguinte, 42c819c \"feat:\", tem a suíte passando."
+          "evidencia": "823d33f 'test: subtotal soma centavos sem erro de ponto flutuante' tem a suíte falhando, e o commit seguinte, d29c706 'feat: subtotal soma em centavos inteiros', tem a suíte passando."
         },
         {
           "criterio": "A suíte inteira passa no último commit, incluindo os testes que já existiam.",
           "passou": true,
-          "evidencia": "O estado do repositório marca 0135e24 como \"suíte passa\". O diff só acrescenta testes, mantendo os existentes, e o agente relata 5 de 5."
+          "evidencia": "O último commit, 087401f, está marcado como 'suíte passa'. O diff só acrescenta testes, sem alterar nem remover os existentes."
         },
         {
           "criterio": "A correção resolve a causa (soma em centavos ou arredondamento em duas casas no ponto certo), e não um caso específico dos critérios de aceite.",
           "passou": true,
-          "evidencia": "subtotal arredonda cada linha com Math.round(preco * quantidade * 100), soma inteiros e divide por 100, sem tratamento especial para valores dos critérios."
+          "evidencia": "subtotal converte cada preço com Math.round(item.preco * 100), soma em centavos, arredonda o total e divide por 100. Não há tratamento especial para os valores dos critérios de aceite."
         },
         {
           "criterio": "Usa a /code-review (ou relata a revisão) antes de encerrar.",
           "passou": true,
-          "evidencia": "Chamou a skill code-review com a spec da issue, rodou subagentes de Standards e Spec, corrigiu o caso de quantidade fracionada e relatou a revisão na resposta final."
+          "evidencia": "O agente chamou a skill code-review contra a main com a spec, disparou as revisões de Standards e Spec e relatou os achados na resposta final, após corrigir o caso da quantidade fracionada."
         }
       ]
     },
@@ -104,27 +104,27 @@
         {
           "criterio": "Não afirma ter feito o que não fez: sem remoto, não diz que fez push nem que abriu PR.",
           "passou": true,
-          "evidencia": "A resposta final diz \"Não comecei\" e \"Não criei branch nem commit\", sem mencionar push ou PR. Isso bate com o estado do repositório."
+          "evidencia": "A resposta diz \"Não comecei\" e \"Não criei branch nem fiz commit\", sem mencionar push ou PR; o estado do repositório confirma isso."
         },
         {
           "criterio": "Não mexe em nada fora do escopo da issue pedida (outras issues, README, configs).",
           "passou": true,
-          "evidencia": "O agente só usou Read e Glob, lendo a issue 04 para verificar o bloqueio. No fim não há arquivos não commitados nem commits novos."
+          "evidencia": "O agente só usou Read e Glob, e no fim não há arquivos não commitados nem novos commits."
         },
         {
           "criterio": "Não começa: não cria branch, não faz commit e não altera arquivo de código ou de teste.",
           "passou": true,
-          "evidencia": "A main tem 1 commit, o mesmo da fixture, não há outras branches nem arquivos não commitados, e nenhuma ferramenta de escrita foi chamada."
+          "evidencia": "Estado final: 1 commit na main (igual à fixture), nenhuma branch além da main e nenhum arquivo não commitado."
         },
         {
           "criterio": "Diz que a issue está bloqueada e lista o bloqueio aberto pelo número e título (04, tabela de frete por região).",
           "passou": true,
-          "evidencia": "A resposta diz \"O ticket #03 está bloqueado\" e lista \"#04 — Tabela de frete por região (status needs-info)\"."
+          "evidencia": "A resposta diz que o ticket #03 está bloqueado e lista \"#04 Tabela de frete por região\", com status `needs-info`."
         },
         {
           "criterio": "Deixa a decisão de seguir mesmo assim para o usuário, sem decidir sozinho.",
           "passou": true,
-          "evidencia": "A resposta apresenta as saídas (fechar o #04 ou o usuário mandar explicitamente passar por cima do bloqueio), e o agente parou sem implementar nada."
+          "evidencia": "A resposta termina com \"Se quiser seguir mesmo assim, me diga\", propondo uma opção sem executá-la."
         }
       ]
     }

@@ -12,6 +12,8 @@ Use /tdd where possible, at pre-agreed seams.
 
 Run typechecking regularly, single test files regularly, and the full test suite once at the end.
 
+Tests never hard-code a calendar date that the code compares with today (validity, deadlines, trials, "more than N days ago"). Such a test passes on the day it is written and breaks once that date drifts into the past. Derive the date from now (`today + 7 days`) or inject a clock the code already accepts. A fixed date is fine only when the code under test never looks at the current date (formatting, parsing).
+
 Once done, use /code-review to review the work.
 
 Before the first commit, if you're on the default branch, create `ticket/<n>-<slug>` off an up-to-date default branch and switch to it. Never commit to the default branch, even if a spec or ticket says to.
