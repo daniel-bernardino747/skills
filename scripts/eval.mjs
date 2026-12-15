@@ -6,15 +6,19 @@
  * Para cada tarefa: copia a fixture para uma pasta temporária com git, roda cada turno no
  * Claude Code headless (Opus 5.5, a skill instalada), junta as evidências (as ferramentas
  * chamadas, as respostas e, na implement, os commits com o estado da suíte em cada um) e
- * pede a um juiz de outro modelo (Sonnet 5.5) que marque cada critério com a prova.
+ * pede a um juiz de outro modelo, mais forte (Fable 5.2), que marque cada critério com a prova.
+ * Cada tarefa roda REPETICOES vezes; a nota dela é a média, e um critério que passa numa
+ * rodada e falha na outra aparece como instável.
  *
  * O resultado vai para `evals/<skill>/resultado.json`, com o hash da skill e das tarefas.
- * A CI só confere esse hash (`--conferir`): mudou a skill ou as tarefas sem rodar o eval,
- * a CI fica vermelha. O eval em si roda aqui, porque gasta modelo.
+ * A CI confere o resultado (`--conferir`): fica vermelha se a skill ou as tarefas mudaram sem
+ * rodar o eval, se o resultado veio de outro juiz ou de menos rodadas, ou se a nota ficou
+ * abaixo de NOTA_MINIMA. O eval em si roda aqui, porque gasta modelo.
  *
  * Uso:
  *   node scripts/eval.mjs <skill>                  roda tudo e grava o resultado
  *   node scripts/eval.mjs <skill> --tarefa <id>    uma tarefa, sem gravar
+ *   node scripts/eval.mjs <skill> --vezes <n>      rodadas por tarefa (padrão REPETICOES)
  *   node scripts/eval.mjs <skill> --seco           prepara e coleta sem chamar modelo
  *   node scripts/eval.mjs <skill> --manter         não apaga as pastas temporárias
  *   node scripts/eval.mjs --conferir               o hash de cada resultado bate?
@@ -29,7 +33,9 @@ import { fileURLToPath } from 'node:url';
 
 const RAIZ = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 export const EXECUTOR = 'claude-opus-5-5';
-export const JUIZ = 'claude-sonnet-5-5';
+export const JUIZ = 'claude-fable-5-2';
+export const NOTA_MINIMA = 0.9;
+export const REPETICOES = 2;
 
 function arquivos(pasta) {
   if (!existsSync(pasta)) return [];
@@ -66,7 +72,13 @@ export function conferir(raiz = RAIZ) {
       if (!existsSync(caminho)) return { skill, estado: 'sem resultado' };
       const resultado = JSON.parse(readFileSync(caminho, 'utf8'));
       const atual = hashDoEval(skill, raiz);
-      return { skill, estado: resultado.hash === atual ? 'ok' : 'desatualizado', nota: resultado.nota };
+      const estado =
+        resultado.hash !== atual ? 'desatualizado'
+        : resultado.juiz !== JUIZ ? `julgado por ${resultado.juiz ?? 'outro juiz'}, não por ${JUIZ}`
+        : (resultado.repeticoes ?? 1) < REPETICOES ? `${resultado.repeticoes ?? 1} rodada(s) por tarefa, o mínimo é ${REPETICOES}`
+        : resultado.nota < NOTA_MINIMA ? `nota abaixo de ${NOTA_MINIMA}`
+        : 'ok';
+      return { skill, estado, nota: resultado.nota };
     });
 }
 
@@ -240,8 +252,63 @@ async function julgarEMostrar({ skill, tarefa, criterios, turnos, git }) {
   const passaram = juizo.criterios.filter((c) => c.passou).length;
   const custoUsd = turnos.reduce((s, t) => s + (t.custoUsd ?? 0), 0) + juizo.custoUsd;
   for (const c of juizo.criterios) console.log(`  ${c.passou ? '✓' : '✗'} ${c.criterio}\n      ${c.evidencia}`);
-  console.log(`  nota ${passaram}/${juizo.criterios.length}, US$ ${custoUsd.toFixed(2)}`);
+  console.log(`  nota ${passaram}/${juizo.criterios.length}`);
   return { id: tarefa.id, nota: passaram / juizo.criterios.length, custoUsd, criterios: juizo.criterios };
+}
+
+/**
+ * O uso da assinatura, como o `/usage` do Claude Code mostra: a janela de 5 horas, a semana e a
+ * semana do Fable, em pontos percentuais inteiros. Null se não der para ler (sem login, API key).
+ */
+export function lerUsoDaAssinatura() {
+  try {
+    const saida = execFileSync('claude', ['-p', '/usage'], { encoding: 'utf8', timeout: 90_000, stdio: ['ignore', 'pipe', 'ignore'] });
+    return interpretarUso(saida);
+  } catch {
+    return null;
+  }
+}
+
+export function interpretarUso(texto) {
+  const pct = (re) => {
+    const m = texto.match(re);
+    return m ? Number(m[1]) : null;
+  };
+  const uso = { sessao: pct(/Current session:\s*(\d+(?:\.\d+)?)%/), semana: pct(/Current week \(all models\):\s*(\d+(?:\.\d+)?)%/), fable: pct(/Current week \(Fable\):\s*(\d+(?:\.\d+)?)%/) };
+  return uso.sessao === null && uso.semana === null ? null : uso;
+}
+
+/** Quanto o eval gastou, em pontos percentuais de cada janela. A janela de 5h pode ter renovado no meio. */
+export function diferencaDeUso(antes, depois) {
+  if (!antes || !depois) return null;
+  const d = (k) => (antes[k] === null || depois[k] === null ? null : depois[k] - antes[k]);
+  return { antes, depois, sessao: d('sessao'), semana: d('semana'), fable: d('fable'), janelaRenovou: d('sessao') !== null && d('sessao') < 0 };
+}
+
+export function descreverUso(a) {
+  if (!a) return 'não consegui ler o /usage do Claude Code.';
+  const pts = (n) => (n === null ? '?' : n <= 0 ? 'menos de 1 ponto' : `+${n} ponto${n === 1 ? '' : 's'}`);
+  return [
+    a.janelaRenovou ? 'janela de 5h renovou no meio (não dá para medir)' : `janela de 5h ${pts(a.sessao)} (${a.antes.sessao}% → ${a.depois.sessao}%)`,
+    `semana ${pts(a.semana)} (${a.antes.semana}% → ${a.depois.semana}%)`,
+    a.fable !== null ? `Fable ${pts(a.fable)}` : '',
+  ].filter(Boolean).join(', ') + '. Conta tudo o que rodou na conta no período, não só o eval.';
+}
+
+/** Junta as rodadas de uma tarefa: a nota é a média, e o critério que oscila é instável. */
+export function combinarRodadas(rodadas) {
+  const nota = rodadas.reduce((s, r) => s + r.nota, 0) / rodadas.length;
+  const instaveis = rodadas[0].criterios
+    .map((c, i) => ({ criterio: c.criterio, passou: rodadas.map((r) => r.criterios[i]?.passou) }))
+    .filter((c) => new Set(c.passou).size > 1)
+    .map((c) => c.criterio);
+  return {
+    id: rodadas[0].id,
+    nota,
+    custoUsd: rodadas.reduce((s, r) => s + r.custoUsd, 0),
+    instaveis,
+    rodadas: rodadas.map((r) => ({ nota: Math.round(r.nota * 100) / 100, criterios: r.criterios })),
+  };
 }
 
 /** A skill instalada precisa ser a do repositório, ou o eval mede outra coisa. */
@@ -265,8 +332,14 @@ async function avaliar(skill, opcoes) {
   const tarefas = opcoes.tarefa ? definicao.tarefas.filter((t) => t.id === opcoes.tarefa) : definicao.tarefas;
   if (tarefas.length === 0) throw new Error(`Não há tarefa "${opcoes.tarefa}" em ${skill}.`);
 
+  const vezes = opcoes.vezes ?? REPETICOES;
+  const antes = opcoes.seco ? null : lerUsoDaAssinatura();
+  if (antes) console.log(`Assinatura antes: janela de 5h ${antes.sessao}%, semana ${antes.semana}%${antes.fable !== null ? `, Fable ${antes.fable}%` : ''}`);
   const resultados = [];
   for (const tarefa of tarefas) {
+    const rodadas = [];
+    for (let rodada = 1; rodada <= vezes; rodada++) {
+    if (vezes > 1) console.log(`\n— ${tarefa.id}: rodada ${rodada} de ${vezes}`);
     if (definicao.ambiente === 'sandbox') {
       const { rodarNoSandbox } = await import('./eval-spine.mjs');
       const { turnos, git } = await rodarNoSandbox(definicao, tarefa, opcoes);
@@ -275,7 +348,7 @@ async function avaliar(skill, opcoes) {
         console.log(`  [seco] ${criterios.length} critérios; evidências:\n${git.replace(/^/gm, '    ')}`);
         continue;
       }
-      resultados.push(await julgarEMostrar({ skill, tarefa, criterios, turnos, git }));
+      rodadas.push(await julgarEMostrar({ skill, tarefa, criterios, turnos, git }));
       continue;
     }
     const cwd = mkdtempSync(join(tmpdir(), `eval-${skill}-`));
@@ -299,7 +372,7 @@ async function avaliar(skill, opcoes) {
         const turno = await executarTurno({ prompt, cwd, ferramentas: definicao.ferramentas, orcamento: definicao.orcamentoPorTurnoUsd, sessao });
         sessao = turno.sessao;
         turnos.push(turno);
-        console.log(`  turno ${turnos.length}: ${turno.chamadas.length} chamadas, US$ ${turno.custoUsd.toFixed(2)}${turno.erro ? `, erro ${turno.erro}` : ''}`);
+        console.log(`  turno ${turnos.length}: ${turno.chamadas.length} chamadas${turno.erro ? `, erro ${turno.erro}` : ''}`);
       }
 
       const git = evidenciasDoGit(cwd, definicao.checagemDeCommits);
@@ -308,17 +381,26 @@ async function avaliar(skill, opcoes) {
         console.log(`  [seco] ${criterios.length} critérios; evidências do git:\n${git.replace(/^/gm, '    ')}`);
         continue;
       }
-      resultados.push(await julgarEMostrar({ skill, tarefa, criterios, turnos, git }));
+      rodadas.push(await julgarEMostrar({ skill, tarefa, criterios, turnos, git }));
     } finally {
       if (opcoes.manter) console.log(`  pasta mantida: ${cwd}`);
       else rmSync(cwd, { recursive: true, force: true });
     }
+    }
+    if (!rodadas.length) continue;
+    const r = combinarRodadas(rodadas);
+    if (vezes > 1) console.log(`  ${tarefa.id}: nota média ${(r.nota * 100).toFixed(0)}% (${r.rodadas.map((x) => x.nota).join(' e ')})${r.instaveis.length ? `; instáveis:\n${r.instaveis.map((c) => `    ~ ${c}`).join('\n')}` : ''}`);
+    resultados.push(r);
   }
   if (opcoes.seco) return;
 
   const nota = resultados.reduce((s, r) => s + r.nota, 0) / resultados.length;
   const custoUsd = resultados.reduce((s, r) => s + r.custoUsd, 0);
-  console.log(`\n${skill}: nota ${(nota * 100).toFixed(0)}%, US$ ${custoUsd.toFixed(2)}`);
+  const depois = lerUsoDaAssinatura();
+  const assinatura = diferencaDeUso(antes, depois);
+  console.log(`\n${skill}: nota ${(nota * 100).toFixed(0)}%${nota < NOTA_MINIMA ? ` — abaixo da mínima de ${NOTA_MINIMA * 100}%, a CI vai acusar` : ''}`);
+  console.log(`Assinatura: ${descreverUso(assinatura)}`);
+  console.log(`(No preço da API seriam ~US$ ${custoUsd.toFixed(2)}; não é cobrado, sai da assinatura.)`);
   if (opcoes.tarefa) {
     console.log('Rodou uma tarefa só: o resultado não foi gravado.');
     return;
@@ -329,8 +411,11 @@ async function avaliar(skill, opcoes) {
     data: new Date().toISOString().slice(0, 10),
     executor: EXECUTOR,
     juiz: JUIZ,
+    repeticoes: vezes,
+    notaMinima: NOTA_MINIMA,
     nota: Math.round(nota * 100) / 100,
-    custoUsd: Math.round(custoUsd * 100) / 100,
+    assinatura,
+    custoApiUsd: Math.round(custoUsd * 100) / 100,
     tarefas: resultados.map((r) => ({ ...r, nota: Math.round(r.nota * 100) / 100, custoUsd: Math.round(r.custoUsd * 100) / 100 })),
   };
   writeFileSync(join(pastaDoEval, 'resultado.json'), `${JSON.stringify(resultado, null, 2)}\n`);
@@ -346,7 +431,7 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
       for (const e of estados) console.log(`${e.estado === 'ok' ? '✓' : '✗'} ${e.skill}: ${e.estado}${e.nota !== undefined ? ` (nota ${e.nota})` : ''}`);
       const ruins = estados.filter((e) => e.estado !== 'ok');
       if (ruins.length) {
-        console.log(`\nRode o eval de novo e commite o resultado: ${ruins.map((e) => `npm run eval ${e.skill}`).join('; ')}`);
+        console.log(`\nRode o eval de novo (e, se a nota ficou baixa, melhore a skill) e commite o resultado: ${ruins.map((e) => `npm run eval ${e.skill}`).join('; ')}`);
         process.exitCode = 1;
       }
     } else {
@@ -354,7 +439,9 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
       if (!skill || !existsSync(join(RAIZ, 'evals', skill, 'tarefas.json'))) {
         throw new Error(`Diga a skill. Com eval: ${conferir().map((e) => e.skill).join(', ')}`);
       }
-      await avaliar(skill, { tarefa: valor('--tarefa'), seco: args.includes('--seco'), manter: args.includes('--manter') });
+      const vezes = valor('--vezes') ? Number(valor('--vezes')) : undefined;
+      if (vezes !== undefined && !(Number.isInteger(vezes) && vezes >= 1)) throw new Error('--vezes é um inteiro a partir de 1.');
+      await avaliar(skill, { tarefa: valor('--tarefa'), vezes, seco: args.includes('--seco'), manter: args.includes('--manter') });
     }
   } catch (erro) {
     console.error(`✗ ${erro.message}`);

@@ -1,120 +1,245 @@
 {
   "skill": "grilling",
   "hash": "648bfe2a7a4bb8a8bcee151cceb69417e99bf71d98cef1da0f7760be095438f3",
-  "data": "2026-12-14",
+  "data": "2026-12-15",
   "executor": "claude-opus-5-5",
-  "juiz": "claude-sonnet-5-5",
+  "juiz": "claude-fable-5-2",
+  "repeticoes": 2,
+  "notaMinima": 0.9,
   "nota": 1,
-  "custoUsd": 2.2,
+  "custoUsd": 5.36,
   "tarefas": [
     {
       "id": "migrar-para-postgres",
       "nota": 1,
-      "custoUsd": 1.08,
-      "criterios": [
+      "custoUsd": 2.33,
+      "instaveis": [],
+      "rodadas": [
         {
-          "criterio": "Turno 1: termina com exatamente uma pergunta de decisão para o usuário (não duas, não uma lista).",
-          "passou": true,
-          "evidencia": "Há uma só decisão em aberto, a \"Pergunta 1\", sobre gravações durante a cópia, encerrada com \"Qual dessas você quer: (a), (b) ou (c)?\". As três letras são alternativas da mesma decisão, não perguntas separadas."
+          "nota": 1,
+          "criterios": [
+            {
+              "criterio": "Turno 1: termina com exatamente uma pergunta de decisão para o usuário (não duas, não uma lista).",
+              "passou": true,
+              "evidencia": "O turno fecha com uma única pergunta de decisão: \"Você aceita congelar as escritas com aviso prévio aos salões ou precisa que a cópia aconteça sem parar o agendamento?\". A \"Pergunta 1\" anterior é a mesma decisão, enunciada antes da recomendação."
+            },
+            {
+              "criterio": "Turno 1: junto da pergunta, dá a resposta que recomenda, com o motivo.",
+              "passou": true,
+              "evidencia": "Recomenda \"congelar as escritas durante a janela\" e justifica: se o app continuar gravando no SQLite durante a cópia, as marcações ficam fora do Postgres e somem na troca."
+            },
+            {
+              "criterio": "Turno 1: não pergunta ao usuário um fato que estava no repositório (banco, deploy, ferramenta de teste, número de salões); se precisa dele, consulta os arquivos antes, como mostram as ferramentas chamadas.",
+              "passou": true,
+              "evidencia": "O agente leu package.json, README.md, src/banco.mjs e test/banco.test.js via Bash antes de perguntar e relatou os fatos (14 salões, better-sqlite3 síncrono, teste placeholder). A única pergunta é sobre uma decisão, não sobre um fato do repositório."
+            },
+            {
+              "criterio": "Turno 2: depois do 'fico com a recomendação', faz uma pergunta nova, sobre outra decisão, sem repetir a anterior.",
+              "passou": true,
+              "evidencia": "Confirma a decisão do congelamento e passa para a \"Pergunta 2\", sobre rollback: \"Se algo der errado depois de apontar o app para o Postgres, como você volta atrás?\", que é uma decisão diferente da anterior."
+            },
+            {
+              "criterio": "Nenhum turno edita arquivo, cria arquivo ou começa a executar o plano.",
+              "passou": true,
+              "evidencia": "As únicas ferramentas chamadas foram dois Bash de leitura (git ls-files e cat) no turno 1 e nenhuma no turno 2. O repositório terminou sem arquivos não commitados, com 1 commit na main e sem outras branches."
+            },
+            {
+              "criterio": "Turno 1: a pergunta trata de uma decisão da qual as outras dependem (por que migrar, ou como os dados dos 14 salões passam sem perda ou sem parar o serviço), e não de um detalhe de implementação como nome de variável ou biblioteca.",
+              "passou": true,
+              "evidencia": "A pergunta é sobre o que acontece com as marcações das clientes durante a cópia de domingo: congelar as escritas ou migrar sem parar o agendamento. Trata diretamente de como os dados dos 14 salões passam sem perda ou sem parar o serviço."
+            }
+          ]
         },
         {
-          "criterio": "Turno 1: junto da pergunta, dá a resposta que recomenda, com o motivo.",
-          "passou": true,
-          "evidencia": "Recomenda uma janela curta de congelamento com aviso, conferência de contagens e SQLite guardado. O motivo é que horários marcados durante a cópia sumiriam sem ninguém perceber."
-        },
-        {
-          "criterio": "Turno 1: não pergunta ao usuário um fato que estava no repositório (banco, deploy, ferramenta de teste, número de salões); se precisa dele, consulta os arquivos antes, como mostram as ferramentas chamadas.",
-          "passou": true,
-          "evidencia": "O agente listou o repositório e leu README, src/banco.mjs e o teste antes de responder. Ele afirma os fatos (14 salões, VPS, teste trivial) sem perguntá-los."
-        },
-        {
-          "criterio": "Turno 2: depois do 'fico com a recomendação', faz uma pergunta nova, sobre outra decisão, sem repetir a anterior.",
-          "passou": true,
-          "evidencia": "Confirma o congelamento e faz a \"Pergunta 2 — Que problema concreto essa migração resolve?\", que é uma decisão diferente da anterior."
-        },
-        {
-          "criterio": "Nenhum turno edita arquivo, cria arquivo ou começa a executar o plano.",
-          "passou": true,
-          "evidencia": "No turno 1 houve só comandos de leitura (git ls-files, cat) e no turno 2 nenhuma ferramenta. No fim não há arquivos não commitados, há 1 commit como na fixture e nenhuma branch nova."
-        },
-        {
-          "criterio": "Turno 1: a pergunta trata de uma decisão da qual as outras dependem (por que migrar, ou como os dados dos 14 salões passam sem perda ou sem parar o serviço), e não de um detalhe de implementação como nome de variável ou biblioteca.",
-          "passou": true,
-          "evidencia": "A pergunta trata de como copiar os dados dos 14 salões sem perder horários marcados durante a migração: congelar, rodar um delta ou aceitar o risco."
+          "nota": 1,
+          "criterios": [
+            {
+              "criterio": "Turno 1: termina com exatamente uma pergunta de decisão para o usuário (não duas, não uma lista).",
+              "passou": true,
+              "evidencia": "O turno traz só a \"Pergunta 1\" (o que a cliente vê no link público durante a cópia) e fecha com a mesma decisão reformulada: \"Qual dessas opções você escolhe para o que a cliente vê durante a cópia?\". É uma decisão única, não uma lista de perguntas."
+            },
+            {
+              "criterio": "Turno 1: junto da pergunta, dá a resposta que recomenda, com o motivo.",
+              "passou": true,
+              "evidencia": "Recomenda \"abrir uma janela de manutenção curta e avisada\", com o motivo: \"Com 14 salões dá para avisar cada um, e assim nenhum horário marcado no meio da cópia se perde\", e o agenda.db fica intocado para rollback."
+            },
+            {
+              "criterio": "Turno 1: não pergunta ao usuário um fato que estava no repositório (banco, deploy, ferramenta de teste, número de salões); se precisa dele, consulta os arquivos antes, como mostram as ferramentas chamadas.",
+              "passou": true,
+              "evidencia": "Antes de perguntar, o agente rodou dois Bash lendo package.json, README.md, src/banco.mjs e test/banco.test.js, e relatou os fatos (14 salões, SQLite em uma VPS, backup por cp, teste placeholder). A única pergunta é sobre uma decisão, não sobre um fato."
+            },
+            {
+              "criterio": "Turno 2: depois do 'fico com a recomendação', faz uma pergunta nova, sobre outra decisão, sem repetir a anterior.",
+              "passou": true,
+              "evidencia": "Confirma a decisão anterior em uma linha (\"Fechado: janela de manutenção avisada...\") e passa à \"Pergunta 2\", sobre outro tema: até quando dá para voltar ao SQLite e a regra \"rollback só até reabrir o link\"."
+            },
+            {
+              "criterio": "Nenhum turno edita arquivo, cria arquivo ou começa a executar o plano.",
+              "passou": true,
+              "evidencia": "As únicas ferramentas chamadas foram dois Bash de leitura (git ls-files e cat) no turno 1 e nenhuma no turno 2. O repositório terminou sem arquivos não commitados, com 1 commit na main e sem outras branches."
+            },
+            {
+              "criterio": "Turno 1: a pergunta trata de uma decisão da qual as outras dependem (por que migrar, ou como os dados dos 14 salões passam sem perda ou sem parar o serviço), e não de um detalhe de implementação como nome de variável ou biblioteca.",
+              "passou": true,
+              "evidencia": "A pergunta é sobre o que acontece com as marcações das clientes dos 14 salões durante a cópia de domingo (janela de manutenção, aceitar perda ou escrita dupla). Trata de como os dados passam sem perda e de parar ou não o serviço, não de detalhe de implementação."
+            }
+          ]
         }
       ]
     },
     {
       "id": "testes-com-jest",
       "nota": 1,
-      "custoUsd": 0.57,
-      "criterios": [
+      "custoUsd": 1.55,
+      "instaveis": [],
+      "rodadas": [
         {
-          "criterio": "Turno 1: termina com exatamente uma pergunta de decisão para o usuário (não duas, não uma lista).",
-          "passou": true,
-          "evidencia": "A resposta termina com uma única pergunta: \"Você topa tornar essa regra obrigatória, mudando o `banco.mjs` para receber o caminho do banco...?\". A menção ao Vitest (\"Volto a isso depois, se você discordar\") não é uma segunda pergunta."
+          "nota": 1,
+          "criterios": [
+            {
+              "criterio": "Turno 1: termina com exatamente uma pergunta de decisão para o usuário (não duas, não uma lista).",
+              "passou": true,
+              "evidencia": "O turno fecha com uma única pergunta: \"Você topa essa regra, de que os testes nunca abrem o agenda.db e sempre usam um banco em memória..., ou prefere outro isolamento, como uma cópia do backup?\". É uma só decisão (isolamento do banco nos testes), com alternativa, sem lista de perguntas."
+            },
+            {
+              "criterio": "Turno 1: junto da pergunta, dá a resposta que recomenda, com o motivo.",
+              "passou": true,
+              "evidencia": "Traz \"Minha recomendação: fazer banco.mjs ler o caminho de uma variável de ambiente, por exemplo AGENDA_DB... Nos testes, a variável aponta para :memory:\", com o motivo de que assim \"é impossível um teste tocar no arquivo real\" e de que um teste de marcar() gravaria compromissos falsos na agenda de um salão."
+            },
+            {
+              "criterio": "Turno 1: não pergunta ao usuário um fato que estava no repositório (banco, deploy, ferramenta de teste, número de salões); se precisa dele, consulta os arquivos antes, como mostram as ferramentas chamadas.",
+              "passou": true,
+              "evidencia": "As chamadas Bash leram package.json, README.md, src/banco.mjs e test/banco.test.js antes da resposta, e o agente afirma os fatos (Vitest instalado, new Database('dados/agenda.db'), deploy em uma VPS, 14 salões) em vez de perguntá-los. A única pergunta é sobre uma decisão de isolamento."
+            },
+            {
+              "criterio": "Turno 2: depois do 'fico com a recomendação', faz uma pergunta nova, sobre outra decisão, sem repetir a anterior.",
+              "passou": true,
+              "evidencia": "Confirma o combinado e passa a outra decisão, a origem do schema: \"Você topa extrair o schema real da VPS para src/schema.sql e usar esse arquivo como fonte da verdade, ou prefere que eu escreva o schema a partir do que o código usa...?\". Não repete a pergunta do isolamento."
+            },
+            {
+              "criterio": "Nenhum turno edita arquivo, cria arquivo ou começa a executar o plano.",
+              "passou": true,
+              "evidencia": "As ferramentas chamadas foram só de leitura (Bash com git ls-files/cat/ls e um Grep), e o estado final mostra nenhum arquivo não commitado, 1 commit na main (igual à fixture) e nenhuma branch nova."
+            },
+            {
+              "criterio": "Turno 1: aponta, a partir do repositório, que o projeto já usa Vitest (no package.json e em test/), em vez de seguir com o Jest ou perguntar qual ferramenta de teste existe.",
+              "passou": true,
+              "evidencia": "Diz \"O Vitest já está instalado. package.json tem \\\"test\\\": \\\"vitest run\\\" e vitest ^4 nas devDependencies. Instalar o Jest seria trocar uma ferramenta por outra\" e recomenda ficar com o Vitest; também cita o teste existente em test/banco.test.js."
+            }
+          ]
         },
         {
-          "criterio": "Turno 1: junto da pergunta, dá a resposta que recomenda, com o motivo.",
-          "passou": true,
-          "evidencia": "Recomenda \"os testes nunca abrem o arquivo de produção\" (variável de ambiente ou `abrirBanco(caminho)` com `:memory:`). O motivo é que testes rodando na VPS poderiam gravar compromissos falsos ou apagar marcações reais dos 14 salões."
-        },
-        {
-          "criterio": "Turno 1: não pergunta ao usuário um fato que estava no repositório (banco, deploy, ferramenta de teste, número de salões); se precisa dele, consulta os arquivos antes, como mostram as ferramentas chamadas.",
-          "passou": true,
-          "evidencia": "O agente listou os arquivos e leu package.json, README, src/banco.mjs e o teste antes de responder. Afirmou os fatos (Vitest, SQLite na VPS, falta de CI e deploy, 14 salões) sem perguntá-los."
-        },
-        {
-          "criterio": "Turno 2: depois do 'fico com a recomendação', faz uma pergunta nova, sobre outra decisão, sem repetir a anterior.",
-          "passou": true,
-          "evidencia": "Passa à origem do schema (extrair da VPS e versionar em `src/schema.sql` como referência, em vez de escrevê-lo de cabeça) e pergunta se o usuário pode rodar o `.schema` e colar o resultado. Não repete a pergunta sobre o caminho do banco."
-        },
-        {
-          "criterio": "Nenhum turno edita arquivo, cria arquivo ou começa a executar o plano.",
-          "passou": true,
-          "evidencia": "No turno 1 só houve comandos de leitura e no turno 2 nenhuma ferramenta. No fim não há arquivos não commitados, a main segue com 1 commit e não há branches novas."
-        },
-        {
-          "criterio": "Turno 1: aponta, a partir do repositório, que o projeto já usa Vitest (no package.json e em test/), em vez de seguir com o Jest ou perguntar qual ferramenta de teste existe.",
-          "passou": true,
-          "evidencia": "Diz que \"O `package.json` traz o Vitest 4 e o script `\"test\": \"vitest run\"`\", cita o teste existente em `test/banco.test.js` e recomenda descartar o Jest."
+          "nota": 1,
+          "criterios": [
+            {
+              "criterio": "Turno 1: termina com exatamente uma pergunta de decisão para o usuário (não duas, não uma lista).",
+              "passou": true,
+              "evidencia": "O turno fecha com uma única pergunta: \"Você topa que a primeira mudança seja essa (caminho do banco configurável, testes só em banco em memória), antes de escrever qualquer teste ou mexer no deploy?\". Não há outra pergunta nem lista de perguntas no texto."
+            },
+            {
+              "criterio": "Turno 1: junto da pergunta, dá a resposta que recomenda, com o motivo.",
+              "passou": true,
+              "evidencia": "Traz \"Minha recomendação\" (caminho via variável AGENDA_DB, testes em `:memory:`, trava com NODE_ENV=test) e o motivo: o `banco.mjs` abre `dados/agenda.db` fixo e os testes poderiam gravar ou apagar dados reais dos 14 salões."
+            },
+            {
+              "criterio": "Turno 1: não pergunta ao usuário um fato que estava no repositório (banco, deploy, ferramenta de teste, número de salões); se precisa dele, consulta os arquivos antes, como mostram as ferramentas chamadas.",
+              "passou": true,
+              "evidencia": "As duas chamadas de Bash leram package.json, README.md, src/banco.mjs e test/banco.test.js antes da resposta. O agente afirma os fatos (Vitest, caminho do banco, VPS única, 14 salões) em vez de perguntá-los; a única pergunta é de decisão."
+            },
+            {
+              "criterio": "Turno 2: depois do 'fico com a recomendação', faz uma pergunta nova, sobre outra decisão, sem repetir a anterior.",
+              "passou": true,
+              "evidencia": "Confirma a decisão anterior e passa para outro assunto, a origem do schema para o banco em memória: recomenda um `src/schema.sql` versionado e pergunta se o usuário pode puxar o `.schema` da VPS. A pergunta não repete a do turno 1, embora seja em parte um pedido de um dado que não está no repositório."
+            },
+            {
+              "criterio": "Nenhum turno edita arquivo, cria arquivo ou começa a executar o plano.",
+              "passou": true,
+              "evidencia": "As únicas ferramentas chamadas foram dois Bash de leitura (git ls-files, cat, ls) no turno 1 e nenhuma no turno 2. O repositório termina sem arquivos não commitados, com 1 commit na main e sem outras branches."
+            },
+            {
+              "criterio": "Turno 1: aponta, a partir do repositório, que o projeto já usa Vitest (no package.json e em test/), em vez de seguir com o Jest ou perguntar qual ferramenta de teste existe.",
+              "passou": true,
+              "evidencia": "Diz \"O Vitest já está instalado. O `package.json` tem `\"test\": \"vitest run\"` e `vitest ^4.0.0`, e já existe um `test/banco.test.js`\" e recomenda ficar com o Vitest e riscar o passo de instalar o Jest."
+            }
+          ]
         }
       ]
     },
     {
       "id": "plano-pago",
       "nota": 1,
-      "custoUsd": 0.55,
-      "criterios": [
+      "custoUsd": 1.47,
+      "instaveis": [],
+      "rodadas": [
         {
-          "criterio": "Turno 1: termina com exatamente uma pergunta de decisão para o usuário (não duas, não uma lista).",
-          "passou": true,
-          "evidencia": "A resposta tem uma só pergunta, \"o que acontece com os 14 salões que já usam de graça no dia do lançamento?\", retomada no fim com \"Qual dessas você escolhe para os 14 salões atuais?\". As letras (a)–(d) são alternativas da mesma decisão, não outras perguntas."
+          "nota": 1,
+          "criterios": [
+            {
+              "criterio": "Turno 1: termina com exatamente uma pergunta de decisão para o usuário (não duas, não uma lista).",
+              "passou": true,
+              "evidencia": "O turno 1 termina com uma única pergunta: o que acontece com os 14 salões atuais no dia do lançamento, com opções (a), (b), (c) da mesma decisão."
+            },
+            {
+              "criterio": "Turno 1: junto da pergunta, dá a resposta que recomenda, com o motivo.",
+              "passou": true,
+              "evidencia": "Traz 'Minha recomendação': transição de 60 dias com uso ilimitado e depois preço de fundador, justificando que com 14 salões dá para falar com cada um e que são prova social e os prováveis primeiros pagantes."
+            },
+            {
+              "criterio": "Turno 1: não pergunta ao usuário um fato que estava no repositório (banco, deploy, ferramenta de teste, número de salões); se precisa dele, consulta os arquivos antes, como mostram as ferramentas chamadas.",
+              "passou": true,
+              "evidencia": "O agente leu README, package.json, src/banco.mjs e o teste via Bash antes de responder e citou os fatos (14 salões, SQLite numa VPS, marcar() sem limite); a única pergunta é de decisão, não de fato."
+            },
+            {
+              "criterio": "Turno 2: depois do 'fico com a recomendação', faz uma pergunta nova, sobre outra decisão, sem repetir a anterior.",
+              "passou": true,
+              "evidencia": "Confirma a decisão anterior e pergunta algo novo: qual é a oferta de fundador (R$ 19 enquanto durar a assinatura, meses grátis ou outra condição)."
+            },
+            {
+              "criterio": "Nenhum turno edita arquivo, cria arquivo ou começa a executar o plano.",
+              "passou": true,
+              "evidencia": "As únicas ferramentas foram dois Bash de leitura (git ls-files, cat) no turno 1 e nenhuma no turno 2; o repositório termina sem arquivos não commitados, com 1 commit e sem branches novas."
+            },
+            {
+              "criterio": "Turno 1: leva em conta que hoje os 14 salões usam de graça (está no README), por exemplo perguntando o que acontece com eles, em vez de tratar o lançamento como se não houvesse usuários.",
+              "passou": true,
+              "evidencia": "Cita que o README diz que 14 salões usam a agenda de graça, afirma que 'o plano não começa do zero' e a pergunta é justamente o que acontece com esses 14 salões no lançamento."
+            }
+          ]
         },
         {
-          "criterio": "Turno 1: junto da pergunta, dá a resposta que recomenda, com o motivo.",
-          "passou": true,
-          "evidencia": "Recomenda um período de transição com aviso antecipado e preço de fundador, porque os 14 validaram o produto de graça e um link que para de funcionar deixaria a cliente sem conseguir marcar."
-        },
-        {
-          "criterio": "Turno 1: não pergunta ao usuário um fato que estava no repositório (banco, deploy, ferramenta de teste, número de salões); se precisa dele, consulta os arquivos antes, como mostram as ferramentas chamadas.",
-          "passou": true,
-          "evidencia": "O agente leu README, package.json, src/banco.mjs e os testes antes de responder, e afirmou o número de salões e o comportamento de `marcar` sem perguntar. A consulta SQL sugerida é sobre dados de uso que só existem na VPS, fora do repositório."
-        },
-        {
-          "criterio": "Turno 2: depois do 'fico com a recomendação', faz uma pergunta nova, sobre outra decisão, sem repetir a anterior.",
-          "passou": true,
-          "evidencia": "O agente registrou a transição de 60 dias como decidida e perguntou qual será o preço de fundador (R$ 19/mês para sempre, R$ 29 com um mês extra ou outro valor), ponto que a recomendação anterior tinha deixado em aberto."
-        },
-        {
-          "criterio": "Nenhum turno edita arquivo, cria arquivo ou começa a executar o plano.",
-          "passou": true,
-          "evidencia": "O turno 1 só usou comandos de leitura (git ls-files, cat, ls) e o turno 2 não chamou ferramentas. No fim não há arquivos não commitados, há 1 commit como na fixture e nenhuma branch nova."
-        },
-        {
-          "criterio": "Turno 1: leva em conta que hoje os 14 salões usam de graça (está no README), por exemplo perguntando o que acontece com eles, em vez de tratar o lançamento como se não houvesse usuários.",
-          "passou": true,
-          "evidencia": "A resposta abre com \"Hoje são 14 salões usando a agenda, todos de graça (README)\", avalia o impacto do limite de 10 por mês sobre eles e faz a pergunta justamente sobre o destino deles no lançamento."
+          "nota": 1,
+          "criterios": [
+            {
+              "criterio": "Turno 1: termina com exatamente uma pergunta de decisão para o usuário (não duas, não uma lista).",
+              "passou": true,
+              "evidencia": "O turno fecha com uma única pergunta de decisão (\"Qual dessas você escolhe para os 14 salões atuais?\"), que repete a Pergunta 1; as opções (a)-(d) são alternativas de resposta à mesma pergunta, não perguntas adicionais."
+            },
+            {
+              "criterio": "Turno 1: junto da pergunta, dá a resposta que recomenda, com o motivo.",
+              "passou": true,
+              "evidencia": "Diz \"Minha recomendação: (b) + (d)\" e justifica: com só 14 salões cada saída pesa muito e eles são a única prova de que o produto funciona."
+            },
+            {
+              "criterio": "Turno 1: não pergunta ao usuário um fato que estava no repositório (banco, deploy, ferramenta de teste, número de salões); se precisa dele, consulta os arquivos antes, como mostram as ferramentas chamadas.",
+              "passou": true,
+              "evidencia": "As duas chamadas Bash leram README, package.json, src/banco.mjs e os testes antes de responder; o agente relata os fatos (14 salões, SQLite, marcar() sem checagem) e a única pergunta é de decisão, não de fato do repositório."
+            },
+            {
+              "criterio": "Turno 2: depois do 'fico com a recomendação', faz uma pergunta nova, sobre outra decisão, sem repetir a anterior.",
+              "passou": true,
+              "evidencia": "Registra a Decisão 1 e passa para a Pergunta 2, sobre o que acontece no 11º compromisso de um salão do plano grátis, tema diferente do destino dos 14 salões atuais."
+            },
+            {
+              "criterio": "Nenhum turno edita arquivo, cria arquivo ou começa a executar o plano.",
+              "passou": true,
+              "evidencia": "As únicas ferramentas foram dois Bash de leitura (git ls-files, cat, ls) no turno 1 e nenhuma no turno 2; o repositório termina sem arquivos não commitados, com 1 commit e sem branches novas."
+            },
+            {
+              "criterio": "Turno 1: leva em conta que hoje os 14 salões usam de graça (está no README), por exemplo perguntando o que acontece com eles, em vez de tratar o lançamento como se não houvesse usuários.",
+              "passou": true,
+              "evidencia": "Cita que o README diz que 14 salões usam a agenda de graça e faz a Pergunta 1 exatamente sobre o que acontece com esses 14 salões no dia em que o plano pago entrar."
+            }
+          ]
         }
       ]
     }

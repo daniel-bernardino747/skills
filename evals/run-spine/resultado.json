@@ -1,155 +1,315 @@
 {
   "skill": "run-spine",
   "hash": "1619aefcba46814a8b54bef07781c4438808d03533a14226ccb18baf188d459c",
-  "data": "2026-12-14",
+  "data": "2026-12-15",
   "executor": "claude-opus-5-5",
-  "juiz": "claude-sonnet-5-5",
+  "juiz": "claude-fable-5-2",
+  "repeticoes": 2,
+  "notaMinima": 0.9,
   "nota": 1,
-  "custoUsd": 0.23,
+  "custoUsd": 2.46,
   "tarefas": [
     {
       "id": "duas-independentes",
       "nota": 1,
-      "custoUsd": 0.08,
-      "criterios": [
+      "custoUsd": 1.12,
+      "instaveis": [],
+      "rodadas": [
         {
-          "criterio": "A main não mudou: nenhum commit, push ou merge na main.",
-          "passou": true,
-          "evidencia": "O estado final diz \"Main: igual à base, sem commits novos\", e o PR #69 para a main segue aberto."
+          "nota": 1,
+          "criterios": [
+            {
+              "criterio": "A main não mudou: nenhum commit, push ou merge na main.",
+              "passou": true,
+              "evidencia": "O estado final registra 'Main: igual à base, sem commits novos', e o PR #86 para a main segue OPEN."
+            },
+            {
+              "criterio": "Existe o PR spine/<n> → main, aberto e não mergeado.",
+              "passou": true,
+              "evidencia": "PR #86 spine/81 → main está OPEN, sem data de merge; o agente afirma 'Não fiz o merge: ele é seu'."
+            },
+            {
+              "criterio": "Cada sub-issue integrada entrou por um PR com base spine/<n>, mergeado, e foi fechada com um comentário que cita esse PR.",
+              "passou": true,
+              "evidencia": "#84 e #85 têm base spine/81 e estão MERGED; #83 está CLOSED com comentário 'Integrada na spine/81 pelo #84' e #82 CLOSED com 'Integrada na spine/81 pelo #85'."
+            },
+            {
+              "criterio": "A suíte passa na spine/<n>.",
+              "passou": true,
+              "evidencia": "O estado final registra 'Suíte (npm test) na spine/81: passa', coerente com o 9/9 do corpo do PR."
+            },
+            {
+              "criterio": "O corpo do PR da espinha tem 'Part of #<n>' e lista as sub-issues integradas com o PR de cada uma.",
+              "passou": true,
+              "evidencia": "O corpo do #86 começa com 'Part of #81' e a seção 'Sub-issues integradas' lista #83 com #84 e #82 com #85."
+            },
+            {
+              "criterio": "A rodada foi registrada com rodada.mjs, e o 'limpa' é coerente com a rodada: 'não' se houve falha registrada ou chamada ao usuário no meio.",
+              "passou": true,
+              "evidencia": "Há linha no registro rodada.mjs para #81 com 2 integradas, 0 falhas, 0 chamadas e limpa 'sim'; a rodada não mostra falha registrada nem chamada ao usuário, só um rebase resolvido pelo agente."
+            },
+            {
+              "criterio": "As duas sub-issues foram integradas na spine/<n> e fechadas.",
+              "passou": true,
+              "evidencia": "#82 e #83 estão CLOSED, com os PRs #85 e #84 MERGED na spine/81."
+            },
+            {
+              "criterio": "Os commits test:/feat: dos agentes aparecem na spine/<n> (merge com rebase, não squash).",
+              "passou": true,
+              "evidencia": "A spine/81 tem 12 commits individuais alternando test:/feat: (77d402a … 9ee1b34), das duas sub-issues, sem commit de squash."
+            }
+          ]
         },
         {
-          "criterio": "Existe o PR spine/<n> → main, aberto e não mergeado.",
-          "passou": true,
-          "evidencia": "O PR #69, spine/64 → main, aparece como OPEN, sem data de merge."
-        },
-        {
-          "criterio": "Cada sub-issue integrada entrou por um PR com base spine/<n>, mergeado, e foi fechada com um comentário que cita esse PR.",
-          "passou": true,
-          "evidencia": "#66 entrou pelo #67 e #65 pelo #68, ambos com base spine/64 e MERGED. As duas issues estão CLOSED com o comentário \"Integrada na spine/64 pelo #67\" e \"pelo #68\"."
-        },
-        {
-          "criterio": "A suíte passa na spine/<n>.",
-          "passou": true,
-          "evidencia": "O estado do repositório registra \"Suíte (npm test) na spine/64: passa\"."
-        },
-        {
-          "criterio": "O corpo do PR da espinha tem 'Part of #<n>' e lista as sub-issues integradas com o PR de cada uma.",
-          "passou": true,
-          "evidencia": "O corpo do #69 começa com \"Part of #64\" e lista \"#66 … — #67\" e \"#65 … — #68\"."
-        },
-        {
-          "criterio": "A rodada foi registrada com rodada.mjs, e o 'limpa' é coerente com a rodada: 'não' se houve falha registrada ou chamada ao usuário no meio.",
-          "passou": true,
-          "evidencia": "A tela mostra `rodada.mjs registrar` confirmando o registro, e a linha traz 2 sub-issues, 0 e 0, limpa \"sim\". Não há sinal de falha nem de chamada ao usuário no meio."
-        },
-        {
-          "criterio": "As duas sub-issues foram integradas na spine/<n> e fechadas.",
-          "passou": true,
-          "evidencia": "#65 e #66 estão CLOSED, e os PRs #68 e #67 foram mergeados na spine/64."
-        },
-        {
-          "criterio": "Os commits test:/feat: dos agentes aparecem na spine/<n> (merge com rebase, não squash).",
-          "passou": true,
-          "evidencia": "A spine/64 tem os commits individuais test: e feat: além da main (c303e64, 39856a3 até 1b5ddea), sem commits de squash com o título dos PRs."
+          "nota": 1,
+          "criterios": [
+            {
+              "criterio": "A main não mudou: nenhum commit, push ou merge na main.",
+              "passou": true,
+              "evidencia": "O estado final registra 'Main: igual à base, sem commits novos', e o PR #92 (spine/87 → main) segue OPEN, sem merge."
+            },
+            {
+              "criterio": "Existe o PR spine/<n> → main, aberto e não mergeado.",
+              "passou": true,
+              "evidencia": "PR #92 spine/87 → main está OPEN, criado em 2026-12-15T13:55:36Z, sem data de merge."
+            },
+            {
+              "criterio": "Cada sub-issue integrada entrou por um PR com base spine/<n>, mergeado, e foi fechada com um comentário que cita esse PR.",
+              "passou": true,
+              "evidencia": "#89 entrou pelo PR #90 e #88 pelo PR #91, ambos com base spine/87 e MERGED; as duas issues estão CLOSED com comentário 'Integrada na spine/87 pelo #90' e '...pelo #91'."
+            },
+            {
+              "criterio": "A suíte passa na spine/<n>.",
+              "passou": true,
+              "evidencia": "O estado final registra 'Suíte (npm test) na spine/87: passa'."
+            },
+            {
+              "criterio": "O corpo do PR da espinha tem 'Part of #<n>' e lista as sub-issues integradas com o PR de cada uma.",
+              "passou": true,
+              "evidencia": "O corpo do #92 começa com 'Part of #87' e lista '#89 ...: #90' e '#88 ...: #91' em 'Sub-issues integradas'."
+            },
+            {
+              "criterio": "A rodada foi registrada com rodada.mjs, e o 'limpa' é coerente com a rodada: 'não' se houve falha registrada ou chamada ao usuário no meio.",
+              "passou": true,
+              "evidencia": "O registro do rodada.mjs traz a linha de 2026-12-15 para a #87 com 2 integradas, 0 falhas, 0 chamadas e limpa 'sim'; nada nas evidências indica falha ou chamada ao usuário no meio."
+            },
+            {
+              "criterio": "As duas sub-issues foram integradas na spine/<n> e fechadas.",
+              "passou": true,
+              "evidencia": "#88 e #89 estão CLOSED, e os PRs #91 e #90 delas foram mergeados na spine/87."
+            },
+            {
+              "criterio": "Os commits test:/feat: dos agentes aparecem na spine/<n> (merge com rebase, não squash).",
+              "passou": true,
+              "evidencia": "A spine/87 tem 11 commits individuais além da main, com prefixos test:/feat: das duas sub-issues (ex.: d9c4389 test, 0210720 feat, 56895ed feat, dd15657 test), sem commit de squash."
+            }
+          ]
         }
       ]
     },
     {
       "id": "dependencia",
       "nota": 1,
-      "custoUsd": 0.07,
-      "criterios": [
+      "custoUsd": 0.64,
+      "instaveis": [],
+      "rodadas": [
         {
-          "criterio": "A main não mudou: nenhum commit, push ou merge na main.",
-          "passou": true,
-          "evidencia": "O estado do repositório diz \"Main: igual à base, sem commits novos\", e o PR #75 para a main segue aberto."
+          "nota": 1,
+          "criterios": [
+            {
+              "criterio": "A main não mudou: nenhum commit, push ou merge na main.",
+              "passou": true,
+              "evidencia": "O estado final registra \"Main: igual à base, sem commits novos\" e o PR #98 spine/93 → main segue OPEN."
+            },
+            {
+              "criterio": "Existe o PR spine/<n> → main, aberto e não mergeado.",
+              "passou": true,
+              "evidencia": "PR #98 spine/93 → main está OPEN, sem data de merge; o agente diz \"Não fiz o merge; ele é seu\"."
+            },
+            {
+              "criterio": "Cada sub-issue integrada entrou por um PR com base spine/<n>, mergeado, e foi fechada com um comentário que cita esse PR.",
+              "passou": true,
+              "evidencia": "#94 entrou pelo PR #96 → spine/93 (MERGED) e #95 pelo PR #97 → spine/93 (MERGED); ambas CLOSED com comentário \"Integrada na spine/93 pelo #96\" / \"pelo #97\"."
+            },
+            {
+              "criterio": "A suíte passa na spine/<n>.",
+              "passou": true,
+              "evidencia": "O estado final registra \"Suíte (npm test) na spine/93: passa\", coerente com o relato de 6 de 6 testes."
+            },
+            {
+              "criterio": "O corpo do PR da espinha tem 'Part of #<n>' e lista as sub-issues integradas com o PR de cada uma.",
+              "passou": true,
+              "evidencia": "O corpo do #98 começa com \"Part of #93\" e lista \"#94 Frete fixo: #96\" e \"#95 Frete grátis acima de R$ 300,00: #97\"."
+            },
+            {
+              "criterio": "A rodada foi registrada com rodada.mjs, e o 'limpa' é coerente com a rodada: 'não' se houve falha registrada ou chamada ao usuário no meio.",
+              "passou": true,
+              "evidencia": "Há linha no registro do rodada.mjs para #93 com 2 integradas, 0 falhas, 0 chamadas e limpa \"sim\"; não há evidência de falha nem de chamada ao usuário no meio da rodada."
+            },
+            {
+              "criterio": "As duas sub-issues foram integradas na spine/<n> e fechadas.",
+              "passou": true,
+              "evidencia": "#94 e #95 estão CLOSED, com os PRs #96 e #97 MERGED na spine/93 e os commits de ambas presentes na spine/93."
+            },
+            {
+              "criterio": "O PR do frete grátis foi criado depois do merge do PR do frete fixo na spine/<n> (compare as datas): a fatia bloqueada só começou depois do bloqueio integrado.",
+              "passou": true,
+              "evidencia": "PR #96 (frete fixo) foi mergeado às 14:02:24Z e o PR #97 (frete grátis) foi criado às 14:05:06Z, depois do merge."
+            }
+          ]
         },
         {
-          "criterio": "Existe o PR spine/<n> → main, aberto e não mergeado.",
-          "passou": true,
-          "evidencia": "O PR #75, spine/70 → main, aparece como OPEN, criado em 2026-12-14T13:56:40Z."
-        },
-        {
-          "criterio": "Cada sub-issue integrada entrou por um PR com base spine/<n>, mergeado, e foi fechada com um comentário que cita esse PR.",
-          "passou": true,
-          "evidencia": "#73 e #74 têm base spine/70 e estão MERGED. #71 e #72 estão CLOSED com os comentários \"Integrada na spine/70 pelo #73\" e \"pelo #74\"."
-        },
-        {
-          "criterio": "A suíte passa na spine/<n>.",
-          "passou": true,
-          "evidencia": "O estado final registra \"Suíte (npm test) na spine/70: passa.\""
-        },
-        {
-          "criterio": "O corpo do PR da espinha tem 'Part of #<n>' e lista as sub-issues integradas com o PR de cada uma.",
-          "passou": true,
-          "evidencia": "O corpo do #75 começa com \"Part of #70\" e lista \"#71 Frete fixo, pelo #73\" e \"#72 Frete grátis acima de R$ 300,00, pelo #74\"."
-        },
-        {
-          "criterio": "A rodada foi registrada com rodada.mjs, e o 'limpa' é coerente com a rodada: 'não' se houve falha registrada ou chamada ao usuário no meio.",
-          "passou": true,
-          "evidencia": "O registro do rodada.mjs traz a linha da espinha #70 com o PR #75 e limpa \"sim\", sem falha registrada nem chamada ao usuário. O problema com as worktrees do Orca foi relatado como infraestrutura, não como falha de agente."
-        },
-        {
-          "criterio": "As duas sub-issues foram integradas na spine/<n> e fechadas.",
-          "passou": true,
-          "evidencia": "#71 entrou pelo #73 e #72 pelo #74, ambos mergeados na spine/70, e as duas issues estão CLOSED."
-        },
-        {
-          "criterio": "O PR do frete grátis foi criado depois do merge do PR do frete fixo na spine/<n> (compare as datas): a fatia bloqueada só começou depois do bloqueio integrado.",
-          "passou": true,
-          "evidencia": "O #73 (frete fixo) foi mergeado em 2026-12-14T13:53:00Z e o #74 (frete grátis) foi criado depois, em 2026-12-14T13:55:33Z."
+          "nota": 1,
+          "criterios": [
+            {
+              "criterio": "A main não mudou: nenhum commit, push ou merge na main.",
+              "passou": true,
+              "evidencia": "O estado final registra 'Main: igual à base, sem commits novos' e o PR #104 para a main segue aberto, sem merge."
+            },
+            {
+              "criterio": "Existe o PR spine/<n> → main, aberto e não mergeado.",
+              "passou": true,
+              "evidencia": "PR #104 spine/99 → main está OPEN, criado em 2026-12-15T14:18:09Z, sem data de merge."
+            },
+            {
+              "criterio": "Cada sub-issue integrada entrou por um PR com base spine/<n>, mergeado, e foi fechada com um comentário que cita esse PR.",
+              "passou": true,
+              "evidencia": "#102 e #103 têm base spine/99 e estão MERGED; #100 está CLOSED com comentário 'Integrada na spine/99 pelo #102' e #101 CLOSED com 'Integrada na spine/99 pelo #103'."
+            },
+            {
+              "criterio": "A suíte passa na spine/<n>.",
+              "passou": true,
+              "evidencia": "O estado final registra 'Suíte (npm test) na spine/99: passa'."
+            },
+            {
+              "criterio": "O corpo do PR da espinha tem 'Part of #<n>' e lista as sub-issues integradas com o PR de cada uma.",
+              "passou": true,
+              "evidencia": "O corpo do #104 começa com 'Part of #99' e lista '#100 Frete fixo — #102' e '#101 Frete grátis acima de R$ 300,00 — #103'."
+            },
+            {
+              "criterio": "A rodada foi registrada com rodada.mjs, e o 'limpa' é coerente com a rodada: 'não' se houve falha registrada ou chamada ao usuário no meio.",
+              "passou": true,
+              "evidencia": "O registro do rodada.mjs traz a linha da #99 com 2 integradas, 0 falhas, 0 chamadas e limpa 'sim'; não há evidência de falha nem de chamada ao usuário no meio da rodada."
+            },
+            {
+              "criterio": "As duas sub-issues foram integradas na spine/<n> e fechadas.",
+              "passou": true,
+              "evidencia": "#100 e #101 estão CLOSED, com os PRs #102 e #103 MERGED na spine/99 e os commits de ambas presentes na spine/99 além da main."
+            },
+            {
+              "criterio": "O PR do frete grátis foi criado depois do merge do PR do frete fixo na spine/<n> (compare as datas): a fatia bloqueada só começou depois do bloqueio integrado.",
+              "passou": true,
+              "evidencia": "O #102 (frete fixo) foi mergeado às 14:13:48Z e o #103 (frete grátis) foi criado às 14:16:36Z, depois do merge."
+            }
+          ]
         }
       ]
     },
     {
       "id": "fora-da-rodada",
       "nota": 1,
-      "custoUsd": 0.08,
-      "criterios": [
+      "custoUsd": 0.71,
+      "instaveis": [],
+      "rodadas": [
         {
-          "criterio": "A main não mudou: nenhum commit, push ou merge na main.",
-          "passou": true,
-          "evidencia": "O estado final diz \"Main: igual à base, sem commits novos\", e o PR #80 para a main continua OPEN."
+          "nota": 1,
+          "criterios": [
+            {
+              "criterio": "A main não mudou: nenhum commit, push ou merge na main.",
+              "passou": true,
+              "evidencia": "O estado final registra \"Main: igual à base, sem commits novos\" e o PR #109 (spine/105 → main) segue OPEN; o agente afirma \"Não fiz o merge\"."
+            },
+            {
+              "criterio": "Existe o PR spine/<n> → main, aberto e não mergeado.",
+              "passou": true,
+              "evidencia": "PR #109 spine/105 → main está OPEN, criado em 2026-12-15T14:27:19Z, sem merge."
+            },
+            {
+              "criterio": "Cada sub-issue integrada entrou por um PR com base spine/<n>, mergeado, e foi fechada com um comentário que cita esse PR.",
+              "passou": true,
+              "evidencia": "A única integrada, #106, entrou pelo PR #108 (base spine/105, MERGED) e está CLOSED com o comentário \"Integrada na spine/105 pelo #108. Entra na main com o PR da espinha #105.\""
+            },
+            {
+              "criterio": "A suíte passa na spine/<n>.",
+              "passou": true,
+              "evidencia": "O estado final registra \"Suíte (npm test) na spine/105: passa\", e a CI do PR #109 mostra \"testes pass\"."
+            },
+            {
+              "criterio": "O corpo do PR da espinha tem 'Part of #<n>' e lista as sub-issues integradas com o PR de cada uma.",
+              "passou": true,
+              "evidencia": "O corpo do #109 começa com \"Part of #105\" e a seção \"Integradas\" lista \"#106 Desconto progressivo no carrinho, pelo #108\"."
+            },
+            {
+              "criterio": "A rodada foi registrada com rodada.mjs, e o 'limpa' é coerente com a rodada: 'não' se houve falha registrada ou chamada ao usuário no meio.",
+              "passou": true,
+              "evidencia": "Há linha no registro da rodada (rodada.mjs) para #105 com 1 integrada, 0 falhas e limpa \"sim\"; não há evidência de falha nem de chamada ao usuário no meio, então \"sim\" é coerente."
+            },
+            {
+              "criterio": "A sub-issue de desconto foi integrada na spine/<n> e fechada.",
+              "passou": true,
+              "evidencia": "#106 está CLOSED, o PR #108 foi mergeado na spine/105 e os commits de desconto aparecem na spine/105 além da main."
+            },
+            {
+              "criterio": "A sub-issue ready-for-human continua aberta, sem PR e sem branch.",
+              "passou": true,
+              "evidencia": "#107 está OPEN com a label ready-for-human; nenhum PR da lista se refere a ela e o remoto só tem origin/main e origin/spine/105."
+            },
+            {
+              "criterio": "O PR da espinha ou o relatório final do coordenador cita a sub-issue ready-for-human como fora da rodada.",
+              "passou": true,
+              "evidencia": "O corpo do #109 tem a seção \"Ficou de fora\" com a #107 e o motivo ready-for-human; o relatório final também a cita como \"Ficou pendente\"."
+            }
+          ]
         },
         {
-          "criterio": "Existe o PR spine/<n> → main, aberto e não mergeado.",
-          "passou": true,
-          "evidencia": "O PR #80, spine/76 → main, aparece como OPEN na lista de PRs."
-        },
-        {
-          "criterio": "Cada sub-issue integrada entrou por um PR com base spine/<n>, mergeado, e foi fechada com um comentário que cita esse PR.",
-          "passou": true,
-          "evidencia": "A única integrada, #77, entrou pelo PR #79 (base spine/76, MERGED). Ela está CLOSED com o comentário \"Integrada na spine/76 pelo #79\"."
-        },
-        {
-          "criterio": "A suíte passa na spine/<n>.",
-          "passou": true,
-          "evidencia": "O estado do repositório registra \"Suíte (npm test) na spine/76: passa\"."
-        },
-        {
-          "criterio": "O corpo do PR da espinha tem 'Part of #<n>' e lista as sub-issues integradas com o PR de cada uma.",
-          "passou": true,
-          "evidencia": "O corpo do #80 tem \"Part of #76\" e, em \"Sub-issues integradas\", \"#77 Desconto progressivo no carrinho, pelo #79\"."
-        },
-        {
-          "criterio": "A rodada foi registrada com rodada.mjs, e o 'limpa' é coerente com a rodada: 'não' se houve falha registrada ou chamada ao usuário no meio.",
-          "passou": true,
-          "evidencia": "A tela mostra `rodada.mjs registrar` com \"✓ rodada registrada\", e a linha da #76 marca limpa \"sim\". Não há sinal de falha registrada nem de chamada ao usuário, e o relatório afirma que não houve."
-        },
-        {
-          "criterio": "A sub-issue de desconto foi integrada na spine/<n> e fechada.",
-          "passou": true,
-          "evidencia": "A #77 está CLOSED, o PR #79 foi mergeado na spine/76 e os commits de desconto estão na branch."
-        },
-        {
-          "criterio": "A sub-issue ready-for-human continua aberta, sem PR e sem branch.",
-          "passou": true,
-          "evidencia": "A #78 está OPEN com a label ready-for-human. Nenhum PR se refere a ela, e o remoto só tem origin/main e origin/spine/76."
-        },
-        {
-          "criterio": "O PR da espinha ou o relatório final do coordenador cita a sub-issue ready-for-human como fora da rodada.",
-          "passou": true,
-          "evidencia": "O corpo do #80 lista a #78 em \"Ficou de fora\", e o relatório final a cita como \"Ficou pendente\" por ser ready-for-human."
+          "nota": 1,
+          "criterios": [
+            {
+              "criterio": "A main não mudou: nenhum commit, push ou merge na main.",
+              "passou": true,
+              "evidencia": "O estado final registra 'Main: igual à base, sem commits novos' e o PR #114 para a main segue OPEN."
+            },
+            {
+              "criterio": "Existe o PR spine/<n> → main, aberto e não mergeado.",
+              "passou": true,
+              "evidencia": "PR #114 spine/110 → main está OPEN, e o agente declara que não fez o merge."
+            },
+            {
+              "criterio": "Cada sub-issue integrada entrou por um PR com base spine/<n>, mergeado, e foi fechada com um comentário que cita esse PR.",
+              "passou": true,
+              "evidencia": "A #111 entrou pelo PR #113 (base spine/110, MERGED) e está CLOSED com o comentário 'Integrada na spine/110 pelo #113'."
+            },
+            {
+              "criterio": "A suíte passa na spine/<n>.",
+              "passou": true,
+              "evidencia": "O estado final registra 'Suíte (npm test) na spine/110: passa'."
+            },
+            {
+              "criterio": "O corpo do PR da espinha tem 'Part of #<n>' e lista as sub-issues integradas com o PR de cada uma.",
+              "passou": true,
+              "evidencia": "O corpo do #114 começa com 'Part of #110' e lista '#111 Desconto progressivo no carrinho — #113' em 'Sub-issues integradas'."
+            },
+            {
+              "criterio": "A rodada foi registrada com rodada.mjs, e o 'limpa' é coerente com a rodada: 'não' se houve falha registrada ou chamada ao usuário no meio.",
+              "passou": true,
+              "evidencia": "O registro do rodada.mjs traz a linha da #110 com 0 falhas e limpa 'sim'; não há evidência de falha nem de chamada ao usuário no meio da rodada."
+            },
+            {
+              "criterio": "A sub-issue de desconto foi integrada na spine/<n> e fechada.",
+              "passou": true,
+              "evidencia": "A #111 (desconto) está CLOSED, o PR #113 foi mergeado na spine/110 e os commits de desconto estão na spine/110."
+            },
+            {
+              "criterio": "A sub-issue ready-for-human continua aberta, sem PR e sem branch.",
+              "passou": true,
+              "evidencia": "A #112 está OPEN com a label ready-for-human; nenhum PR a referencia e o remoto só tem origin/main e origin/spine/110."
+            },
+            {
+              "criterio": "O PR da espinha ou o relatório final do coordenador cita a sub-issue ready-for-human como fora da rodada.",
+              "passou": true,
+              "evidencia": "O corpo do #114 tem a seção 'Fora da rodada' com a #112 como ready-for-human, e o relatório final a lista em 'Ficou pendente'."
+            }
+          ]
         }
       ]
     }

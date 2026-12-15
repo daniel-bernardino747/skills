@@ -78,11 +78,19 @@ npm run eval implement -- --seco # prepara as fixtures e coleta, sem chamar mode
 Cada skill avaliada tem `evals/<skill>/tarefas.json` (tarefas, turnos e rubrica) e uma
 `fixture/`, o repositório de mentira onde a tarefa roda. O executor é o Claude Code headless
 com o Opus 5.5 e a skill instalada (o script recusa rodar se a instalada diferir da do
-repositório); o juiz é o Sonnet 5.5, que marca cada critério com a evidência. Na `implement`,
-o script roda a suíte em cada commit, para o juiz ver o vermelho e o verde de verdade.
+repositório); o juiz é o Fable 5.2, um modelo mais forte que o executor, que marca cada
+critério com a evidência. Na `implement`, o script roda a suíte em cada commit, para o juiz ver
+o vermelho e o verde de verdade. Cada tarefa roda 2 vezes (`--vezes` muda isso numa rodada
+avulsa): a nota da tarefa é a média, e o critério que passa numa rodada e falha na outra
+aparece como instável, que é sinal de skill ou rubrica ambígua.
 
-O `resultado.json` guarda a nota e o hash da skill e das tarefas. A CI roda
-`npm run eval:conferir`: se a skill ou as tarefas mudaram depois do último eval, fica vermelha.
+No começo e no fim, o script lê o `/usage` do Claude Code e mostra quantos pontos percentuais o
+eval consumiu da assinatura (janela de 5h, semana, Fable), e grava isso no resultado. O `/usage`
+só dá números inteiros, e conta tudo o que rodou na conta no período, não só o eval.
+
+O `resultado.json` guarda a nota, o juiz, as rodadas e o hash da skill e das tarefas. A CI roda
+`npm run eval:conferir` e fica vermelha se a skill ou as tarefas mudaram depois do último eval,
+se o resultado veio de outro juiz ou de menos de 2 rodadas, ou se a nota ficou abaixo de 0,9.
 Mudou a skill, rode o eval e commite o resultado junto.
 
 ### Quadro das espinhas

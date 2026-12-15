@@ -5,7 +5,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
-import { conferir, evidenciasDoGit, hashDoEval } from './eval.mjs';
+import { JUIZ, NOTA_MINIMA, REPETICOES, combinarRodadas, conferir, descreverUso, diferencaDeUso, interpretarUso, evidenciasDoGit, hashDoEval } from './eval.mjs';
 
 const FIXTURE = fileURLToPath(new URL('../evals/implement/fixture', import.meta.url));
 
@@ -32,12 +32,20 @@ test('o hash muda com a skill e com as tarefas, não com o resultado nem com CRL
   }
 });
 
-test('conferir: sem resultado, ok e desatualizado', () => {
+test('conferir: sem resultado, ok, juiz antigo, poucas rodadas, nota baixa e desatualizado', () => {
   const raiz = raizFalsa();
+  const gravar = (extra) => writeFileSync(join(raiz, 'evals', 'x', 'resultado.json'), JSON.stringify({ hash: hashDoEval('x', raiz), juiz: JUIZ, repeticoes: REPETICOES, nota: 0.9, ...extra }));
   try {
     assert.equal(conferir(raiz)[0].estado, 'sem resultado');
-    writeFileSync(join(raiz, 'evals', 'x', 'resultado.json'), JSON.stringify({ hash: hashDoEval('x', raiz), nota: 0.9 }));
+    gravar({});
     assert.deepEqual(conferir(raiz), [{ skill: 'x', estado: 'ok', nota: 0.9 }]);
+    gravar({ juiz: 'claude-sonnet-5-5' });
+    assert.match(conferir(raiz)[0].estado, /julgado por claude-sonnet-5-5/);
+    gravar({ repeticoes: 1 });
+    assert.match(conferir(raiz)[0].estado, /1 rodada/);
+    gravar({ nota: 0.89 });
+    assert.equal(conferir(raiz)[0].estado, `nota abaixo de ${NOTA_MINIMA}`);
+    gravar({});
     writeFileSync(join(raiz, 'skills', 'x', 'SKILL.md'), 'v2\n');
     assert.equal(conferir(raiz)[0].estado, 'desatualizado');
   } finally {
@@ -71,4 +79,23 @@ test('evidências do git: a suíte em cada commit da branch', () => {
   } finally {
     rmSync(cwd, { recursive: true, force: true });
   }
+});
+
+test('combinarRodadas: nota média e critérios instáveis', () => {
+  const rodada = (nota, passou) => ({ id: 't', nota, custoUsd: 1, criterios: passou.map((p, i) => ({ criterio: `c${i}`, passou: p, evidencia: '' })) });
+  const r = combinarRodadas([rodada(1, [true, true]), rodada(0.5, [true, false])]);
+  assert.equal(r.nota, 0.75);
+  assert.equal(r.custoUsd, 2);
+  assert.deepEqual(r.instaveis, ['c1']);
+  assert.deepEqual(r.rodadas.map((x) => x.nota), [1, 0.5]);
+});
+
+test('uso da assinatura: lê o /usage e mede a diferença', () => {
+  const ler = (s, w, f) => interpretarUso(`Current session: ${s}% used · x\nCurrent week (all models): ${w}% used\nCurrent week (Fable): ${f}% used`);
+  assert.deepEqual(ler(35, 5, 1), { sessao: 35, semana: 5, fable: 1 });
+  assert.equal(interpretarUso('Erro qualquer'), null);
+  const d = diferencaDeUso(ler(35, 5, 1), ler(47, 6, 1));
+  assert.deepEqual([d.sessao, d.semana, d.fable, d.janelaRenovou], [12, 1, 0, false]);
+  assert.match(descreverUso(d), /janela de 5h \+12 pontos \(35% → 47%\), semana \+1 ponto \(5% → 6%\), Fable menos de 1 ponto/);
+  assert.match(descreverUso(diferencaDeUso(ler(90, 5, 1), ler(3, 6, 1))), /renovou no meio/);
 });
